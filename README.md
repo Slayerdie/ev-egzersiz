@@ -96,3 +96,6 @@ Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve 
 - **Seans içi örnek penceresi:** kamera açılınca köşede küçük örnek; o hareket için telefona eklenmiş video varsa video, yoksa gömülü animasyon. ✕ ile gizlenir; Ayarlar → "Seansta örnek göster". Dikey ve yatayda diğer öğelerle çakışmaz.
 - **Toplu örnek video yükleme:** dosya adı hareket anahtarıyla başlarsa ("hamcurl - Ayakta diz bukme.mp4") doğru harekete eşleşir. Videolar depoya konmaz; yalnız kullanıcının telefonunda (IndexedDB) saklanır.
 
+
+## Sürüm egz-v16 (13.12.2026)
+- **Eliptik bisiklet:** yandan diz açısı salınımı devir olarak sayılır; ekranda süre ve dakikada devir (son 30 sn), her dakika sesli bilgi, hedef 10 dk; her devir sesli sayılmaz. Gövde öne/kola yaslanırsa uyarı. Kayıtta süre (dk) ve ortalama devir/dk.

@@ -122,6 +122,10 @@ if (require('fs').existsSync(KISISEL)) for (const [r, n] of require(KISISEL).map
   // 3 karelik (0,6 sn) omuz press sıçraması 45→167→150→54 tekrar saymaz
   let s = []; for (let i = 0; i < 40; i++) s.push([50 + (i % 3), i * 0.22]); s.splice(20, 0, [167, 4.41], [150, 4.5], [160, 4.6]); s.sort((a, b) => a[1] - b[1]);
   assert.strictEqual(run(EXERCISES.press, s).reps.length, 0, 'press sıçraması'); }
+// eliptik: 1,1 sn'lik diz salınımı (125°↔165°), 60 sn → ~54 devir, dakikada ~54
+{ const { cadence } = require('../src/core.js'); let s = []; for (let i = 0; i < 600; i++) { const tt = i / 10; s.push([145 + 20 * Math.cos(tt / 1.1 * 2 * Math.PI), tt]); }
+  const c = new RepCounter(EXERCISES.elliptical); for (const [v, tt] of s) { const r = c.update(v, tt); if (r) r.rel = tt; }
+  assert(c.reps.length >= 50 && c.reps.length <= 55, 'eliptik devir ' + c.reps.length); const cd = cadence(c.reps, 60); assert(cd >= 50 && cd <= 58, 'kadans ' + cd); }
 console.log('TÜM TESTLER GEÇTİ (yeni ölçümler, süre tutma, sıçrama kapısı dahil)');
 console.log('TÜM TESTLER GEÇTİ (tempo düzeltmesi, hazır kapısı, sesli komut, nabız dahil)');
 console.log('TÜM TESTLER GEÇTİ: açı, uyarlanır sayaç (6 squat, sığ tekrar, hedef/hız bayrakları, aykırı kare), köprü, gürültü, küçük genlik, taraf kilidi');

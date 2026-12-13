@@ -144,7 +144,7 @@ body.session #phase{display:none!important}
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
 <div id="status"><small>Model henüz yüklenmedi.</small></div>
-<small id="diag"></small> <small style="opacity:.6">· Sürüm v15 (örnek videolar seans içinde)</small>
+<small id="diag"></small> <small style="opacity:.6">· Sürüm v16 (eliptik bisiklet)</small>
 <h3>Geçmiş setler</h3>
 <details id="manual"><summary>Elle set ekle (kamera olmadan)</summary>
 <div class="f">
@@ -290,6 +290,10 @@ const EXERCISES = {
   wallsit: { ad: 'Duvara yaslanma (sığ, süre)', grp: 'kdz', kind: 'hold', holdSec: 20, holdHint: 'Sırtını duvarda kaydırıp hafifçe in (diz 110–150°)', holdDone: 'Süre tamam. Duvardan iterek yavaşça kalk.', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Sırtın duvarda, ayaklar duvardan bir ayak boyu önde', 'Sırtını duvarda kaydırarak hafifçe in (dizler ~130–140°), derine inme', 'Nefes tutmadan, sesli sayarak tut', 'Duvardan iterek yavaşça kalk'],
     links: [], view: 'yan', metric: (l, s, a) => Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)),
     held: (l, a = 1) => { const k = Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)); return k >= 110 && k <= 150; }, cues: [] },
+  // ---- Eliptik bisiklet (Dynamic E-16, Emre 13.12): yandan diz açısı salınımı = devir; süre ve dakikada devir izlenir ----
+  elliptical: { ad: 'Eliptik bisiklet (süre ve devir)', grp: 'kdz', cardio: true, goalMin: 10, vertex: 'knee', need: ['hip','knee','ank'], steps: ['Telefonu bisikletin yanına, 2–3 m uzağa koy; tüm vücudun görünsün', 'Önce kollara tutun, sonra pedallara çık; direnci en düşükte başla', 'Gövde dik, rahat tempo: konuşabileceğin kadar nefes (zorluk 11–13/20)', 'Bitirirken yavaşla, makine durunca kollara tutunarak in'],
+    links: [], view: 'yan', dir: 'down', targetRel: 20, minAmp: 15, minSec: 0.6, minRep: 0.5,
+    metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a), cues: [['trunk', 35, 'Gövdeni dik tut, kollara yaslanma']] },
   shortfoot: { ad: 'Kısa ayak (ayak kemeri, sesli)', grp: 'den', kind: 'guided', plan: { type: 'timer', sides: ['Sağ', 'Sol'], rounds: 5, holdSec: 5, restSec: 4, say: 'ayak. Başparmak tabanını topuğa doğru çek, kemeri yükselt. Parmakları kıvırma.' }, steps: ['Otur, ayakların yerde', 'Parmakları kıvırmadan başparmak tabanını topuğa doğru çek; ayak kemeri yükselsin', '5 sn tut, bırak', 'Her ayakla 5 kez'], links: [], cues: [] },
   // ---- @hbpilates referansları (13.12, Emre'nin gönderdiği videolar): Chair Sit + mini band, Knee Extension, Up/Down Bicycle ----
   chairsit: { ad: 'Sandalyeye dokun-kalk (diz üstü bant)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Bandı dizlerinin hemen üstüne geçir; sandalye arkası duvara dayalı olsun', 'Eller göğüs önünde birleşik, dizleri banda karşı hafifçe dışa it', 'Kalçanı geriye gönderip sandalyeye yalnız dokun (3 sn), oturup gevşeme', 'Topuklardan iterek kalk (2 sn); dizler içe kapanmasın, göğüs dik'],
@@ -489,6 +493,8 @@ const DEMOS = {
     A: { thigh: 8, shin: 100, foot: 10, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 30, farm: 15 }, B: { thigh: 8, shin: 12, foot: -60, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 35, farm: 25 } },
   bicycle: { rig: 'side', anchor: 'hip', at: [0, 0.05], prop: 'bandStretch', tempo: [2.5, 0.6, 2.5, 0.8], lab: ['Uzat ve indir', 'Dizi göğse çek'],
     A: { thigh: -25, shin: 70, foot: 0, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 20, farm: 5 }, B: { thigh: 55, shin: 55, foot: -25, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 45, farm: 40 } },
+  elliptical: { rig: 'side', anchor: 'hip', at: [-0.02, 0.64], prop: 'elliptical', tempo: [0.55, 0, 0.55, 0], lab: ['Rahat tempo · gövde dik', 'Kollar it-çek'],
+    A: { thigh: 160, shin: 188, foot: 95, thigh2: 196, shin2: 205, foot2: 85, torso: 4, uarm: 150, farm: 55, uarm2: 175, farm2: 80 }, B: { thigh: 196, shin: 205, foot: 85, thigh2: 160, shin2: 188, foot2: 95, torso: 4, uarm: 175, farm: 80, uarm2: 150, farm2: 55 } },
   shortfoot: { rig: 'foot', tempo: [2, 5, 1.5, 1.5], lab: ['Kemeri yükselt · 5 sn', 'Bırak'] },
 };
 // t sn → {P, rig, k (0=başlangıç,1=bitiş), lab}
@@ -532,6 +538,9 @@ class ViewMeter {
   update(kind) { this.q.push(kind); if (this.q.length > this.n) this.q.shift(); return this.kind(); }
   kind() { if (this.q.length < Math.ceil(this.n / 2)) return null; const y = this.q.filter(k => k === 'yan').length; return y * 2 > this.q.length ? 'yan' : 'ön'; }
 }
+
+// Kardiyo: son 30 sn'deki devirden dakikada devir
+function cadence(reps, now, win = 30) { const r = reps.filter(x => now - (x.rel ?? x.t) <= win); if (r.length < 2) return 0; const span = Math.max(5, Math.min(win, now - (r[0].rel ?? r[0].t))); return Math.round(r.length / span * 60); }
 
 // Süre tutma (denge): tutulan süre, en uzun kesintisiz, kesinti sayısı
 class HoldTimer {
@@ -603,12 +612,12 @@ function matchExercise(name) {
   // örnek video paketi: dosya adı hareket anahtarıyla başlar ("hamcurl - Ayakta diz bukme.mp4")
   const km = n.match(/^\s*([a-z0-9]+)\s*[-_ ]/); if (km && typeof EXERCISES !== 'undefined' && EXERCISES[km[1]]) return km[1];
   if (/tek bacak/.test(n)) return null;
-  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['bicycle', /bicycle|bisiklet/]];
+  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['elliptical', /eliptik|elliptical/], ['bicycle', /bicycle|bisiklet/]];
   for (const [k, re] of rules) if (re.test(n)) return k;
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { pickPose, legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { cadence, pickPose, legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
 
 </script>
 <script type="module">
@@ -634,7 +643,7 @@ function savePrefs() { try { localStorage.setItem('egz_prefs', JSON.stringify(pr
   for (const [gk, gl] of GR) { const og = document.createElement('optgroup'); og.label = gl;
     for (const [k, e] of Object.entries(EXERCISES)) { const grp = e.grp || (KDZ0.includes(k) ? 'kdz' : DEN0.includes(k) ? 'den' : 'ust'); if (grp === gk) og.appendChild(new Option(e.ad, k)); }
     $('ex').appendChild(og); } }
-let personC = null, formErrN = 0, pipOn = false;
+let personC = null, formErrN = 0, pipOn = false, cardioMin = 0;
 function pipShow(on) {
   on = on && prefs.pip !== false; $('pip').hidden = !on; pipOn = on; const hasV = !!$('pipV').getAttribute('src');
   $('pipV').hidden = !hasV; $('pipC').hidden = hasV;
@@ -743,6 +752,9 @@ function drawDemo(c, key, t) {
   if (prop === 'counter') { box(0.36, 0.62, 0, 0.66, '#3a3127'); line([0.33, 0.66], [0.62, 0.66], '#8a7356', 6); }
   if (prop === 'counterFront') { box(0.30, 0.56, 0, 0.6, '#3a3127'); line([0.28, 0.6], [0.56, 0.6], '#8a7356', 6); }
   if (prop === 'wall') { box(-0.62, -0.035, 0, 1.08, '#1f2a36'); line([-0.035, 0], [-0.035, 1.08], '#3d5470', 4); }
+  if (prop === 'elliptical') { const fr = '#5c6b7a'; line([-0.45, 0.03], [0.42, 0.03], fr, 6); line([0.36, 0.03], [0.30, 0.78], fr, 6); line([0.30, 0.62], [0.12, 0.66], '#3b4652', 5);
+    box(-0.5, -0.26, 0.03, 0.2, '#47515c'); line([-0.38, 0.12], [P.ank[0], P.ank[1]], '#3b4652', 4); line([-0.38, 0.12], [P.ank2[0], P.ank2[1]], '#2c343c', 4);
+    line([0.30, 0.45], [P.wr[0], P.wr[1]], '#3b4652', 5); line([0.30, 0.45], [P.wr2[0], P.wr2[1]], '#2c343c', 5); }
   if (prop === 'chairBand') { line([-0.32, 0.25], [-0.04, 0.25], wood, 5); line([-0.30, 0], [-0.30, 0.56], wood, 5); line([-0.06, 0], [-0.06, 0.25], wood, 5); }
   if (prop === 'chairSit') { const hx = P.hip[0], hy = P.hip[1] - 0.04; line([hx - 0.12, hy], [hx + 0.14, hy], wood, 5); line([hx - 0.12, 0], [hx - 0.12, hy + 0.32], wood, 5); line([hx + 0.12, 0], [hx + 0.12, hy], wood, 5); }
   if (prop === 'chair') { line([-0.32, 0.25], [-0.04, 0.25], wood, 5); line([-0.30, 0], [-0.30, 0.56], wood, 5); line([-0.06, 0], [-0.06, 0.25], wood, 5); }
@@ -822,7 +834,7 @@ function onReady() {
 async function beginSet() {
   if (mode !== 'hazirlik') return; clearTimeout(autoTimer); $('go').hidden = true;
   mode = 'countdown'; say('Üç. İki. Bir. Başla.', { urgent: true }); await countdown(3);
-  viewStat = { yan: 0, 'ön': 0 }; formErrN = 0; counter.reset(); if (holdT) { holdT.reset(); holdT.said = 0; } lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
+  viewStat = { yan: 0, 'ön': 0 }; formErrN = 0; cardioMin = 0; counter.reset(); if (holdT) { holdT.reset(); holdT.said = 0; } lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
   $('cue').textContent = 'Başla. Bitince "dur" de ya da Seti bitir.'; lastFrameAt = performance.now(); setTimeout(() => { if (mode === 'set') { startRec(); if (v.paused) v.play().catch(() => {}); } }, 600); cmdSync();
 }
 $('go').onclick = () => { if (mode !== 'hazirlik') return; const e = EXERCISES[$('ex').value], vk = vm.kind();
@@ -971,6 +983,7 @@ function showSummary() {
   $('sumPeak').textContent = S.peak == null ? '–' : S.peak + '°'; $('sumAvg').textContent = S.n ? 'ort. ' + S.avgRange + '° hareket' : '';
   $('sumReach').textContent = S.n ? (e.targetRel != null ? 'Yeterli harekete (≥' + e.targetRel + (e.unit || '°') + ') ulaşan: ' : 'Hedef açıya (' + e.target + '°) ulaşan: ') + S.reached + '/' + S.n : '';
   { const tot = viewStat.yan + viewStat['ön']; if (tot && e.view && viewStat[e.view] / tot < 0.6) $('sumReach').textContent = '⚠ Set çoğunlukla ' + (e.view === 'yan' ? 'önden' : 'yandan') + ' çekildi; açılar güvenilir değil. Sonraki sette ' + (e.view === 'yan' ? 'yan dön.' : 'önden dur.'); }
+  if (e.cardio) { const dur = series.length ? series[series.length - 1][0] : 0; $('sumN').textContent = setReps.length + ' devir'; $('sumPeak').textContent = mmss(dur); $('sumAvg').textContent = 'ortalama ' + (dur > 10 ? Math.round(setReps.length / dur * 60) : 0) + ' devir/dk'; $('sumReach').textContent = 'Hedef ' + (e.goalMin || 10) + ' dk' + (dur >= (e.goalMin || 10) * 60 ? ' ✓' : ''); }
   if (holdT && holdT.res) { const R = holdT.res; $('sumN').textContent = Math.round(R.total) + ' sn'; $('sumPeak').textContent = R.best + ' sn'; $('sumAvg').textContent = 'en uzun kesintisiz · ' + R.breaks + ' kesinti'; $('sumReach').textContent = 'Hedef: ' + e.holdSec + ' sn kesintisiz' + (R.best >= e.holdSec ? ' ✓' : ''); }
   $('sumFat').textContent = S.fatigue.text + (setReps.some(r => r.formErr) ? ' · Form uyarısı: ' + setReps.filter(r => r.formErr).length + ' tekrar (' + setReps.find(r => r.formErr).formErr + ')' : ''); $('fatI').style.width = [20, 55, 90][S.fatigue.level] + '%'; $('fatI').style.background = ['#2fbf71', '#f0a020', '#e5484d'][S.fatigue.level];
   $('sumChartInfo').textContent = S.n ? 'nokta = tekrarın en uç anı' : '';
@@ -1024,7 +1037,8 @@ function processFrame(tNow, ts) {
   if (mode === 'set' && adv) { const rt = tNow - setT0; stat('KADRAJ DIŞI · ' + mmss(rt)); $('cue').textContent = adv; say(adv, { key: 'adv', gap: 8 }); composite(); return; }
   const aux = e.form ? e.form.aux(lm, side, aspect) : undefined;
   const rep = counter.update(val, tNow, isFinite(aux) ? aux : undefined);
-  if (mode === 'set') { const rt = tNow - setT0; if (!series.length || rt - series[series.length - 1][0] >= 0.1) series.push([+rt.toFixed(2), Math.round(val)]); stat('SAYIYOR · ' + mmss(rt)); }
+  if (mode === 'set') { const rt = tNow - setT0; if (!series.length || rt - series[series.length - 1][0] >= 0.1) series.push([+rt.toFixed(2), Math.round(val)]); stat((e.cardio ? 'SÜRE · ' + mmss(rt) + ' · ' + cadence(setReps, rt) + ' devir/dk' : 'SAYIYOR · ' + mmss(rt)));
+    if (e.cardio) { const m = Math.floor(rt / 60); if (m >= 1 && m !== cardioMin) { cardioMin = m; say(m + ' dakika. Dakikada ' + cadence(setReps, rt) + ' devir.' + (m >= (e.goalMin || 10) ? ' Hedef süre tamam, yavaşlayarak bitir.' : ''), { urgent: true }); } } }
   $('pb').style.width = Math.min(100, counter.p * 100) + '%';
   let cue = '';
   const tilt = trunkTilt(lm[LM.hip[side]], lm[LM.sh[side]], aspect);
@@ -1036,8 +1050,10 @@ function processFrame(tNow, ts) {
     if (mode === 'set') rep.rel = rep.t - setT0;
     else rep.rel = rep.t;
     setReps.push(rep); $('n').textContent = setReps.length;
-    if (mode === 'set') { say(SAYI[rep.n] || String(rep.n), { urgent: true }); if (rep.fast) say('Daha yavaş in.', { key: 'yavas', gap: 8 }); }
-    cue = (rep.formErr ? 'Tekrar ' + rep.n + ': ' + rep.formErr : '') || cue || (rep.fast ? 'Daha yavaş: inişi yaklaşık 2 saniyeye yay' : 'Tekrar ' + rep.n + ': ' + rep.rangeDeg + '° hareket' + (rep.reached ? ', hedef açıya ulaştın' : ', hedef açıya ulaşmadın (zorlamadan)'));
+    if (mode === 'set' && !e.cardio) { say(SAYI[rep.n] || String(rep.n), { urgent: true }); if (rep.fast) say('Daha yavaş in.', { key: 'yavas', gap: 8 }); }
+    if (e.cardio) { rep.fast = false; rep.reached = true; }
+    if (e.cardio) cue = cue || 'Devir ' + rep.n + ' · dakikada ' + cadence(setReps, rep.rel) + ' devir';
+    else cue = (rep.formErr ? 'Tekrar ' + rep.n + ': ' + rep.formErr : '') || cue || (rep.fast ? 'Daha yavaş: inişi yaklaşık 2 saniyeye yay' : 'Tekrar ' + rep.n + ': ' + rep.rangeDeg + '° hareket' + (rep.reached ? ', hedef açıya ulaştın' : ', hedef açıya ulaşmadın (zorlamadan)'));
   } else if (adv && mode === 'set') say(adv, { key: 'adv', gap: 8 });
   if (cue) $('cue').textContent = cue;
   composite();
@@ -1120,6 +1136,7 @@ async function saveEntry() {
     tekrarlar: setReps.map(r => ({ n: r.n, sn: +(r.rel ?? 0).toFixed(1), derece: r.rangeDeg, hedef: r.reached, hizli: r.fast, sure: +(r.total || 0).toFixed(1), ...(r.formErr ? { form: r.formErr } : {}) })), form_uyari: setReps.filter(r => r.formErr).length, reddedilen_titreme: counter.rejected || 0, video_id: '',
     yorgunluk: lastSummary && setReps.length ? lastSummary.fatigue.text : '', aci_seri: series.filter((_, i) => i % 2 === 0) };
   { const tot = viewStat.yan + viewStat['ön']; if (tot && e.view) { entry.gorunum = viewStat.yan >= viewStat['ön'] ? 'yan' : 'ön'; entry.dogru_gorunum_yuzde = Math.round(viewStat[e.view] / tot * 100); } }
+  if (e.cardio) { const dur = series.length ? series[series.length - 1][0] : 0; Object.assign(entry, { tur: 'kardiyo', sure_dk: +(dur / 60).toFixed(1), ort_devir_dk: dur > 10 ? Math.round(setReps.length / dur * 60) : 0 }); }
   if (holdT && holdT.res) Object.assign(entry, { tur: 'süre', tutma_sn: holdT.res.total, en_uzun_sn: holdT.res.best, kesinti: holdT.res.breaks, tutmalar: holdT.res.segs });
   if (e.kind === 'guided') { if (!guidedResult) { $('saveMsg').textContent = 'Önce "Sesli başlat" ile hareketi yap.'; return false; } Object.assign(entry, { tur: 'sesli rehber' }, guidedResult); entry.tekrar = guidedResult.tamamlanan_adim; }
   if (recBlob) { const id = 'rec-' + Date.now(); try { await idb('readwrite', (st) => st.put({ blob: recBlob, mime: recMime }, id), 'rec'); entry.video_id = id; } catch (er) { $('saveMsg').textContent = 'Video saklanamadı (yer yetersiz olabilir); set bilgisi kaydedildi.'; } }

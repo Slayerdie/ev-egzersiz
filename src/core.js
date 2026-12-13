@@ -101,6 +101,10 @@ const EXERCISES = {
   wallsit: { ad: 'Duvara yaslanma (sığ, süre)', grp: 'kdz', kind: 'hold', holdSec: 20, holdHint: 'Sırtını duvarda kaydırıp hafifçe in (diz 110–150°)', holdDone: 'Süre tamam. Duvardan iterek yavaşça kalk.', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Sırtın duvarda, ayaklar duvardan bir ayak boyu önde', 'Sırtını duvarda kaydırarak hafifçe in (dizler ~130–140°), derine inme', 'Nefes tutmadan, sesli sayarak tut', 'Duvardan iterek yavaşça kalk'],
     links: [], view: 'yan', metric: (l, s, a) => Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)),
     held: (l, a = 1) => { const k = Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)); return k >= 110 && k <= 150; }, cues: [] },
+  // ---- Eliptik bisiklet (Dynamic E-16, Emre 13.12): yandan diz açısı salınımı = devir; süre ve dakikada devir izlenir ----
+  elliptical: { ad: 'Eliptik bisiklet (süre ve devir)', grp: 'kdz', cardio: true, goalMin: 10, vertex: 'knee', need: ['hip','knee','ank'], steps: ['Telefonu bisikletin yanına, 2–3 m uzağa koy; tüm vücudun görünsün', 'Önce kollara tutun, sonra pedallara çık; direnci en düşükte başla', 'Gövde dik, rahat tempo: konuşabileceğin kadar nefes (zorluk 11–13/20)', 'Bitirirken yavaşla, makine durunca kollara tutunarak in'],
+    links: [], view: 'yan', dir: 'down', targetRel: 20, minAmp: 15, minSec: 0.6, minRep: 0.5,
+    metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a), cues: [['trunk', 35, 'Gövdeni dik tut, kollara yaslanma']] },
   shortfoot: { ad: 'Kısa ayak (ayak kemeri, sesli)', grp: 'den', kind: 'guided', plan: { type: 'timer', sides: ['Sağ', 'Sol'], rounds: 5, holdSec: 5, restSec: 4, say: 'ayak. Başparmak tabanını topuğa doğru çek, kemeri yükselt. Parmakları kıvırma.' }, steps: ['Otur, ayakların yerde', 'Parmakları kıvırmadan başparmak tabanını topuğa doğru çek; ayak kemeri yükselsin', '5 sn tut, bırak', 'Her ayakla 5 kez'], links: [], cues: [] },
   // ---- @hbpilates referansları (13.12, Emre'nin gönderdiği videolar): Chair Sit + mini band, Knee Extension, Up/Down Bicycle ----
   chairsit: { ad: 'Sandalyeye dokun-kalk (diz üstü bant)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Bandı dizlerinin hemen üstüne geçir; sandalye arkası duvara dayalı olsun', 'Eller göğüs önünde birleşik, dizleri banda karşı hafifçe dışa it', 'Kalçanı geriye gönderip sandalyeye yalnız dokun (3 sn), oturup gevşeme', 'Topuklardan iterek kalk (2 sn); dizler içe kapanmasın, göğüs dik'],
@@ -300,6 +304,8 @@ const DEMOS = {
     A: { thigh: 8, shin: 100, foot: 10, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 30, farm: 15 }, B: { thigh: 8, shin: 12, foot: -60, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 35, farm: 25 } },
   bicycle: { rig: 'side', anchor: 'hip', at: [0, 0.05], prop: 'bandStretch', tempo: [2.5, 0.6, 2.5, 0.8], lab: ['Uzat ve indir', 'Dizi göğse çek'],
     A: { thigh: -25, shin: 70, foot: 0, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 20, farm: 5 }, B: { thigh: 55, shin: 55, foot: -25, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 45, farm: 40 } },
+  elliptical: { rig: 'side', anchor: 'hip', at: [-0.02, 0.64], prop: 'elliptical', tempo: [0.55, 0, 0.55, 0], lab: ['Rahat tempo · gövde dik', 'Kollar it-çek'],
+    A: { thigh: 160, shin: 188, foot: 95, thigh2: 196, shin2: 205, foot2: 85, torso: 4, uarm: 150, farm: 55, uarm2: 175, farm2: 80 }, B: { thigh: 196, shin: 205, foot: 85, thigh2: 160, shin2: 188, foot2: 95, torso: 4, uarm: 175, farm: 80, uarm2: 150, farm2: 55 } },
   shortfoot: { rig: 'foot', tempo: [2, 5, 1.5, 1.5], lab: ['Kemeri yükselt · 5 sn', 'Bırak'] },
 };
 // t sn → {P, rig, k (0=başlangıç,1=bitiş), lab}
@@ -343,6 +349,9 @@ class ViewMeter {
   update(kind) { this.q.push(kind); if (this.q.length > this.n) this.q.shift(); return this.kind(); }
   kind() { if (this.q.length < Math.ceil(this.n / 2)) return null; const y = this.q.filter(k => k === 'yan').length; return y * 2 > this.q.length ? 'yan' : 'ön'; }
 }
+
+// Kardiyo: son 30 sn'deki devirden dakikada devir
+function cadence(reps, now, win = 30) { const r = reps.filter(x => now - (x.rel ?? x.t) <= win); if (r.length < 2) return 0; const span = Math.max(5, Math.min(win, now - (r[0].rel ?? r[0].t))); return Math.round(r.length / span * 60); }
 
 // Süre tutma (denge): tutulan süre, en uzun kesintisiz, kesinti sayısı
 class HoldTimer {
@@ -414,9 +423,9 @@ function matchExercise(name) {
   // örnek video paketi: dosya adı hareket anahtarıyla başlar ("hamcurl - Ayakta diz bukme.mp4")
   const km = n.match(/^\s*([a-z0-9]+)\s*[-_ ]/); if (km && typeof EXERCISES !== 'undefined' && EXERCISES[km[1]]) return km[1];
   if (/tek bacak/.test(n)) return null;
-  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['bicycle', /bicycle|bisiklet/]];
+  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['elliptical', /eliptik|elliptical/], ['bicycle', /bicycle|bisiklet/]];
   for (const [k, re] of rules) if (re.test(n)) return k;
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { pickPose, legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { cadence, pickPose, legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
