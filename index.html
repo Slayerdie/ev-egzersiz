@@ -115,7 +115,7 @@ body.session #phase{display:none!important}
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
 <div id="status"><small>Model henüz yüklenmedi.</small></div>
-<small id="diag"></small> <small style="opacity:.6">· Sürüm v11 (yan/ön algısı + net ses)</small>
+<small id="diag"></small> <small style="opacity:.6">· Sürüm v12 (kalça · diz · ayak hareketleri)</small>
 <h3>Set kaydı</h3>
 <div class="f">
  <div><label>Bant / ağırlık</label><input id="load" list="bands" placeholder="seç ya da yaz"><datalist id="bands"><option value="Sarı bant · USR Superloop X-Light · 3,3–12 kg"><option value="Bantsız (vücut ağırlığı)"><option value="Süpürge sapı"></datalist></div>
@@ -205,10 +205,10 @@ const EXERCISES = {
     view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.sh[s]], l[LM.el[s]], a),
     cues: [['over', 100, 'Omuz hizasını geçme']] },
-  calf: { ad: 'Topuk kaldırma (destekli)', vertex: 'ank', need: ['knee','ank','toe'], steps: ['Bir sandalye ya da tezgâha tutun', 'Ayak parmak uçlarında yüksel', 'Üstte 1 sn bekle', 'Topukları yavaşça indir'],
+  calf: { ad: 'Topuk kaldırma (destekli)', vertex: 'ank', need: ['knee','ank','toe'], steps: ['Mutfak tezgâhına ya da duvara tutun (tekerlekli/hareketli sandalyeye değil)', 'Ayak parmak uçlarında yüksel', 'Üstte 1 sn bekle', 'Topukları yavaşça indir'],
     links: [], view: 'yan', dir: 'up', targetRel: 12, minAmp: 8, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.knee[s]], l[LM.ank[s]], l[LM.toe[s]], a), cues: [] },
-  hipext: { ad: 'Destekli kalça açma (geriye)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Sandalye arkasına iki elle tutun, dik dur', 'Bir bacağı dizi düz, geriye uzat', 'Beli çukurlaştırma, gövde dik kalsın', 'Yavaşça geri getir; diğer bacakla da yap'],
+  hipext: { ad: 'Destekli kalça açma (geriye)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Tezgâha ya da duvara dayalı sandalye arkasına iki elle tutun, dik dur', 'Bir bacağı dizi düz, geriye uzat', 'Beli çukurlaştırma, gövde dik kalsın', 'Yavaşça geri getir; diğer bacakla da yap'],
     links: [], view: 'yan', dir: 'up', targetRel: 15, minAmp: 10, minSec: 1.0,
     metric: (l, s, a) => Math.max(...[0, 1].map(k => thighBack(l, k, a))), cues: [] },
   pullapart: { ad: 'Göğüs önü bant açma', vertex: null, need: ['sh','el','wr'], both: true, steps: ['Bandı iki elle göğüs hizasında önde tut', 'Kolları yana açarak bandı ger', 'Kürek kemiklerini sıkıştır, omuzları kaldırma', 'Yavaşça geri getir'],
@@ -217,11 +217,51 @@ const EXERCISES = {
   birddog: { ad: 'Kuş-köpek (dizler üstünde)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Dört ayak: eller omuz, dizler kalça altında', 'Bir kolu öne, karşı bacağı geriye uzat', 'Gövdeyi döndürme, beli çukurlaştırma, nefes tutma', 'Yavaşça indir; diğer tarafla da yap'],
     links: [], view: 'yan', dir: 'up', targetRel: 55, minAmp: 35, minSec: 1.2,
     metric: (l, s, a) => Math.max(angle(l[LM.sh[0]], l[LM.hip[0]], l[LM.knee[0]], a), angle(l[LM.sh[1]], l[LM.hip[1]], l[LM.knee[1]], a)), cues: [] },
-  balance: { ad: 'Tek ayak denge (süre)', kind: 'hold', holdSec: 20, need: ['hip','knee','ank'], both: true, steps: ['Mutlaka bir sandalye/tezgâh yanında dur, gerekirse parmak ucuyla tutun', 'Bir ayağını yerden birkaç cm kaldır', 'Gözler önde, nefes rahat', 'Süre tamam deyince ayağı indir; diğer ayakla tekrarla'],
+  balance: { ad: 'Tek ayak denge (süre)', kind: 'hold', holdSec: 20, holdHint: 'Bir ayağını birkaç cm kaldır (destek yanında olsun)', holdDone: 'Süre tamam. Ayağını indir. Diğer ayakla devam et ya da dur de.', need: ['hip','knee','ank'], both: true, steps: ['Mutlaka bir sandalye/tezgâh yanında dur, gerekirse parmak ucuyla tutun', 'Bir ayağını yerden birkaç cm kaldır', 'Gözler önde, nefes rahat', 'Süre tamam deyince ayağı indir; diğer ayakla tekrarla'],
     links: [], view: 'ön', held: (l) => Math.abs(l[27].y - l[28].y) > 0.035 && (l[27].visibility ?? 1) > 0.5 && (l[28].visibility ?? 1) > 0.5, cues: [] },
   breath: { ad: 'Diyafram nefesi (sesli)', kind: 'guided', plan: { type: 'breath', cycles: 6, inSec: 4, outSec: 6 }, steps: ['Sırtüstü yat ya da dik otur, bir el göğüste bir el karında', 'Burundan 4 sn nefes al, karın yükselsin', 'Ağızdan 6 sn yavaşça ver', 'Nefesi zorlama, baş dönmesi olursa dur'], links: [], cues: [] },
   stretch: { ad: 'Arka bacak germe (sesli)', kind: 'guided', plan: { type: 'stretch', sides: ['Sağ', 'Sol'], rounds: 2, holdSec: 20, restSec: 10 }, steps: ['Sırtüstü yat, bir bacağı bantla yukarı kaldır', 'Diz düz, hafif gerilme hissi yeterli; ağrı olmamalı', '20 sn tut, nefes rahat', 'Diğer bacakla tekrarla'], links: [], cues: [] },
+  // ---- Kalça · diz · ayak ek hareketleri (13.12.2026 araştırma raporu: Otago, ROS, TFTF; Emre'nin referans videoları V1/V2) ----
+  hipabd: { ad: 'Ayakta yana bacak açma (tezgâh destekli)', grp: 'kdz', vertex: null, need: ['hip','knee','ank'], both: true, steps: ['Tezgâhın yanında dur, bir elinle tutun; bant ayak bileklerinin hemen üstünde', 'Dizin düz, ayak ucu önde, bacağı yana aç (2–3 sn)', 'Gövdeyi yana eğme, kalça kalkmasın', 'Yavaşça indir (4–5 sn); nefes tutma, diğer bacakla da yap'],
+    links: [], view: 'ön', dir: 'up', target: 20, minAmp: 10, minSec: 1.2, unit: '°',
+    metric: (l, s, a) => Math.max(legAbd(l, 0, a), legAbd(l, 1, a)), cues: [['lean', 10, 'Gövdeni dik tut, yana eğilme']] },
+  kneeext: { ad: 'Oturarak diz açma (bantlı)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Sırtı dayalı sandalyeye otur; bant sandalyenin ön ayağı ile ayak bileği arasında', 'Dizi düzleştirerek bacağı öne uzat (2–3 sn)', 'Üstte 1 sn tut, ayak ucu sana baksın', 'Yavaşça indir (4–5 sn); öne eğilme'],
+    links: [], view: 'yan', dir: 'up', target: 160, minAmp: 30, minSec: 1.5,
+    metric: (l, s, a) => Math.max(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)), cues: [] },
+  hamcurl: { ad: 'Ayakta diz bükme (tezgâh destekli)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Yüzün tezgâha dönük, iki elinle tutun; bant önde alçak sabit noktadan ayak bileğine', 'Dizini bükerek topuğu kalçana doğru getir (2–3 sn)', 'Uyluk dik kalsın, bel çukurlaşmasın', 'Yavaşça bırak (4–5 sn); diğer bacakla da yap'],
+    links: [], view: 'yan', dir: 'down', target: 100, minAmp: 35, minSec: 1.5,
+    metric: (l, s, a) => Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)), cues: [] },
+  toeraise: { ad: 'Parmak ucu kaldırma (topukta dur)', grp: 'kdz', vertex: null, need: ['knee','ank','toe'], steps: ['Tezgâhın yanında dur, bir elinle tutun', 'Topuklarının üstünde kalıp ayak uçlarını kaldır', 'Üstte 3 sn tut; öne eğilme, kalçayı geri itme', 'Yavaşça indir; 10 tekrar ile başla, 20\'ye çık'],
+    links: [], view: 'yan', dir: 'up', targetRel: 10, minAmp: 6, minSec: 1.0, unit: '°',
+    metric: (l, s, a) => (footPitch(l, 0, a) + footPitch(l, 1, a)) / 2, cues: [] },
+  calf1: { ad: 'Tek ayak topuk kaldırma (ileri seviye)', grp: 'kdz', vertex: 'ank', need: ['knee','ank','toe'], steps: ['İki elinle tezgâha tutun, bir ayağını 5–10 cm kaldır', 'Destek ayağının ucunda yüksel (2 sn), ağırlık 1. ve 2. parmakta', 'Üstte 1 sn tut; bilek dışa yuvarlanmasın', 'Yavaşça in (3 sn); diğer ayakla da yap'],
+    links: [], view: 'yan', dir: 'up', targetRel: 12, minAmp: 8, minSec: 1.2,
+    metric: (l, s, a) => { const k = l[27].y > l[28].y ? 0 : 1; return angle(l[LM.knee[k]], l[LM.ank[k]], l[LM.toe[k]], a); }, cues: [] },
+  splitsq: { ad: 'Destekli bölünmüş çömelme (yerinde)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Tezgâhın yanında bir ayak önde, bir ayak geride dur; adım atmadan yerinde çalış', 'Gövde dik, iki dizini bükerek biraz in (3 sn)', 'Ön diz ayak ucunu geçmesin; derine inme', 'Ön topuktan iterek kalk (2 sn); diğer bacak önde de yap'],
+    links: [], view: 'yan', dir: 'down', target: 130, minAmp: 25, minSec: 1.8,
+    metric: (l, s, a) => Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)), cues: [] },
+  legpress: { ad: 'Sırtüstü banda karşı bacak itme', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Sırtüstü yat, başın yerde; bandı tek ayağının altına geçir, uçları elinde', 'Diz göğse yakın (kalça ve diz ~90°) başla', 'Nefes vererek bacağı çapraz yukarı it, dizi düzleştir', 'Yavaşça geri getir; bel yerden kalkmasın'],
+    links: [], view: 'yan', dir: 'up', target: 155, minAmp: 40, minSec: 1.5,
+    metric: (l, s, a) => Math.max(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)), cues: [] },
+  leglower: { ad: 'Sırtüstü bantla bacak indirme-kaldırma', grp: 'kdz', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Sırtüstü yat, bir dizin bükük ayak yerde; bant düz bacağın ayağında', 'Düz bacak tavana bakarken başla', 'Bacağı yavaşça yere doğru indir; bel yerden kalkmasın', 'Banda karşı geri kaldır; başını kaldırma'],
+    links: [], view: 'yan', dir: 'up', targetRel: 35, minAmp: 25, minSec: 1.8,
+    metric: (l, s, a) => { const k = angle(l[23], l[25], l[27], a) > angle(l[24], l[26], l[28], a) ? 0 : 1; return angle(l[LM.sh[k]], l[LM.hip[k]], l[LM.knee[k]], a); }, cues: [] },
+  sideabd: { ad: 'Yan yatarak kalça açma', grp: 'kdz', vertex: null, need: ['hip','knee','ank'], both: true, steps: ['Yan yat (önce sağ tarafına; sol kaburga için hekim onayı), başın yastıkta, alttaki dizin bükük', 'Telefon karşında dursun, tüm vücudun görünsün', 'Üstteki düz bacağı ~30° kaldır, ayak ucu önde', 'Yavaşça indir; gövdeyi arkaya devirme'],
+    links: [], view: null, dir: 'up', target: 22, minAmp: 12, minSec: 1.5, unit: '°',
+    metric: (l, s, a) => legSpread(l, a), cues: [] },
+  tandem: { ad: 'Tandem (topuk-parmak) duruş', grp: 'den', kind: 'hold', holdSec: 10, holdHint: 'Bir ayağını diğerinin tam önüne koy (tezgâh yanında)', holdDone: 'Süre tamam. Ayak değiştir ya da dur de.', need: ['hip','knee','ank'], both: true, steps: ['Tezgâhın kenarında dur, elin hazırda', 'Bir ayağını diğerinin tam önüne koy (topuk parmağa değsin)', 'Gövde dik, karşıya bak, 10 sn tut', 'Ayak değiştir; desteksiz deneme yok'],
+    links: [], view: 'ön', held: (l, a = 1) => { const sw = Math.abs(l[11].x - l[12].x) * a || 1e-6; return Math.abs(l[27].x - l[28].x) * a < 0.35 * sw && (l[27].visibility ?? 1) > 0.5 && (l[28].visibility ?? 1) > 0.5; }, cues: [] },
+  wallsit: { ad: 'Duvara yaslanma (sığ, süre)', grp: 'kdz', kind: 'hold', holdSec: 20, holdHint: 'Sırtını duvarda kaydırıp hafifçe in (diz 110–150°)', holdDone: 'Süre tamam. Duvardan iterek yavaşça kalk.', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Sırtın duvarda, ayaklar duvardan bir ayak boyu önde', 'Sırtını duvarda kaydırarak hafifçe in (dizler ~130–140°), derine inme', 'Nefes tutmadan, sesli sayarak tut', 'Duvardan iterek yavaşça kalk'],
+    links: [], view: 'yan', metric: (l, s, a) => Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)),
+    held: (l, a = 1) => { const k = Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)); return k >= 110 && k <= 150; }, cues: [] },
+  shortfoot: { ad: 'Kısa ayak (ayak kemeri, sesli)', grp: 'den', kind: 'guided', plan: { type: 'timer', sides: ['Sağ', 'Sol'], rounds: 5, holdSec: 5, restSec: 4, say: 'ayak. Başparmak tabanını topuğa doğru çek, kemeri yükselt. Parmakları kıvırma.' }, steps: ['Otur, ayakların yerde', 'Parmakları kıvırmadan başparmak tabanını topuğa doğru çek; ayak kemeri yükselsin', '5 sn tut, bırak', 'Her ayakla 5 kez'], links: [], cues: [] },
 };
+// bacağın dikeyden yana açısı (önden): kalça→ayak bileği
+function legAbd(l, k, a) { const h = l[LM.hip[k]], an = l[LM.ank[k]]; if (!h || !an) return 0; return Math.abs(Math.atan2((an.x - h.x) * a, an.y - h.y) * 180 / Math.PI); }
+// ayak ucunun yataydan yukarı açısı (yandan): topuk→ayak ucu
+function footPitch(l, k, a) { const he = l[LM.heel[k]], t = l[LM.toe[k]]; if (!he || !t) return 0; return Math.atan2(he.y - t.y, Math.abs(t.x - he.x) * a + 1e-6) * 180 / Math.PI; }
+// iki bacak arası açı (yan yatış): kalça ortasında ayak bilekleri arası
+function legSpread(l, a) { const hm = { x: (l[23].x + l[24].x) / 2, y: (l[23].y + l[24].y) / 2 }; return angle(l[27], hm, l[28], a); }
 function thighBack(l, k, a) {   // uyluğun dikeyden geriye açısı (gövdenin baktığı yönün tersine)
   const h = l[LM.hip[k]], kn = l[LM.knee[k]], s = l[LM.sh[k]]; if (!h || !kn || !s) return 0;
   const tx = (kn.x - h.x) * a, ty = kn.y - h.y, ang = Math.atan2(tx, ty) * 180 / Math.PI;      // + sağa
@@ -321,11 +361,13 @@ function sideRig(g, anchor, at) {
 }
 function frontRig(g) {
   const P = {}, s = [-1, 1];
-  s.forEach((d, i) => { const k = i ? 'R' : 'L', lift = i === 0 ? (g.lift || 0) : 0;
-    P['hip' + k] = [d * 0.07, 0.48]; P['knee' + k] = [d * 0.075, 0.24 + 0.08 * lift]; P['ank' + k] = [d * 0.075, 0.0 + 0.12 * lift];
+  s.forEach((d, i) => { const k = i ? 'R' : 'L', lift = i === 0 ? (g.lift || 0) : 0, tq = g.tandem || 0;
+    P['hip' + k] = [d * 0.07, 0.48]; P['knee' + k] = [d * (0.075 - 0.05 * tq), 0.24 + 0.08 * lift]; P['ank' + k] = [d * (0.075 - 0.07 * tq), 0.0 + 0.12 * lift];
+    if (i === 0 && g.abd) { const r = g.abd * Math.PI / 180, L = 0.48 + 0.02; P.kneeL = [-0.07 - 0.24 * Math.sin(r), 0.48 - 0.24 * Math.cos(r)]; P.ankL = [-0.07 - L * Math.sin(r), 0.48 - L * Math.cos(r)]; }
     P['sh' + k] = [d * 0.11, 0.78];
     if (g.mode === 'abd') { const a = (g.abd || 0) * Math.PI / 180; P['el' + k] = [d * (0.11 + 0.16 * Math.sin(a)), 0.78 - 0.16 * Math.cos(a)]; P['wr' + k] = [d * (0.11 + 0.31 * Math.sin(a)), 0.78 - 0.31 * Math.cos(a)]; }
     else if (g.mode === 'apart') { const t = g.spread || 0; P['el' + k] = [d * (0.07 + 0.2 * t), 0.74]; P['wr' + k] = [d * (0.04 + 0.36 * t), 0.74]; }
+    else if (g.mode === 'hold' && i === 1) { P.elR = [0.2, 0.66]; P.wrR = [0.31, 0.6]; }
     else { P['el' + k] = [d * 0.14, 0.62]; P['wr' + k] = [d * 0.15, 0.47]; } });
   P.head = [0, 0.9]; return P;
 }
@@ -341,25 +383,46 @@ const DEMOS = {
   press: { rig: 'side', anchor: 'toe', at: [0.12, 0], tempo: [1.6, 0.4, 2, 0.6], lab: ['Yukarı it · nefes ver', 'Yavaşça indir'],
     A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 165, farm: 15 }, B: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 8, farm: 4 } },
   lateral: { rig: 'front', tempo: [1.6, 0.4, 2, 0.6], lab: ['Kolları omuz hizasına kaldır', 'Yavaşça indir'], A: { mode: 'abd', abd: 12 }, B: { mode: 'abd', abd: 85 } },
-  calf: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'chair', tempo: [1.2, 1.0, 1.8, 0.6], lab: ['Parmak ucunda yüksel', 'Topukları yavaşça indir'],
+  calf: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'counter', tempo: [1.2, 1.0, 1.8, 0.6], lab: ['Parmak ucunda yüksel', 'Topukları yavaşça indir'],
     A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 120, farm: 95 }, B: { thigh: 180, shin: 180, foot: 120, torso: 0, uarm: 120, farm: 95 } },
-  hipext: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'chair', tempo: [1.5, 0.6, 1.8, 0.6], lab: ['Bacağı geriye uzat', 'Yavaşça geri getir'],
+  hipext: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'counter', tempo: [1.5, 0.6, 1.8, 0.6], lab: ['Bacağı geriye uzat', 'Yavaşça geri getir'],
     A: { thigh: 180, shin: 180, foot: 90, thigh2: 180, shin2: 180, torso: 0, uarm: 125, farm: 95 }, B: { thigh: 180, shin: 180, foot: 90, thigh2: 203, shin2: 203, torso: 4, uarm: 125, farm: 95 } },
   pullapart: { rig: 'front', prop: 'bandApart', tempo: [1.4, 0.5, 1.8, 0.6], lab: ['Bandı yana aç', 'Yavaşça geri getir'], A: { mode: 'apart', spread: 0 }, B: { mode: 'apart', spread: 1 } },
   birddog: { rig: 'side', anchor: 'knee', at: [0, 0.03], tempo: [1.8, 1.2, 1.8, 0.8], lab: ['Kol öne, karşı bacak geriye', 'Yavaşça indir'],
     A: { thigh: 180, shin: 270, foot: 270, torso: 82, uarm: 180, farm: 180, thigh2: 180, shin2: 270, foot2: 270 },
     B: { thigh: 180, shin: 270, foot: 270, torso: 82, uarm: 180, farm: 180, uarm2: 90, farm2: 90, thigh2: 270, shin2: 270, foot2: 270 } },
-  balance: { rig: 'front', prop: 'chairFront', tempo: [1.0, 6, 1.0, 2], lab: ['Ayağı hafifçe kaldır · tut', 'İndir, dinlen'], A: { mode: 'down', lift: 0 }, B: { mode: 'down', lift: 1 } },
+  balance: { rig: 'front', prop: 'counterFront', tempo: [1.0, 6, 1.0, 2], lab: ['Ayağı hafifçe kaldır · tut', 'İndir, dinlen'], A: { mode: 'hold', lift: 0 }, B: { mode: 'hold', lift: 1 } },
   stretch: { rig: 'side', anchor: 'hip', at: [0, 0.05], prop: 'bandStretch', tempo: [3, 4, 2, 1], lab: ['Bacağı yukarı · hafif gerilme', 'Bırak, nefes'],
     A: { thigh: 45, shin: 45, foot: 30, thigh2: 90, shin2: 90, foot2: 0, torso: -90, uarm: 50, farm: 35 }, B: { thigh: 25, shin: 25, foot: 10, thigh2: 90, shin2: 90, foot2: 0, torso: -90, uarm: 35, farm: 25 } },
   breath: { rig: 'breath', tempo: [4, 0, 6, 0], lab: ['Burundan al · 4 sn', 'Ağızdan ver · 6 sn'] },
+  hipabd: { rig: 'front', prop: 'counterFront', tempo: [2.5, 0.5, 4.5, 0.8], lab: ['Bacağı yana aç · 2–3 sn', 'Yavaşça indir · 4–5 sn'], A: { mode: 'hold', abd: 0.001 }, B: { mode: 'hold', abd: 25 } },
+  kneeext: { rig: 'side', anchor: 'hip', at: [-0.05, 0.27], prop: 'chairSit', tempo: [2.5, 1, 4.5, 0.8], lab: ['Dizi uzat · 2–3 sn, tut', 'Yavaşça indir · 4–5 sn'],
+    A: { thigh: 90, shin: 180, foot: 90, thigh2: 90, shin2: 180, foot2: 90, torso: -10, uarm: 175, farm: 120 }, B: { thigh: 90, shin: 95, foot: 10, thigh2: 90, shin2: 180, foot2: 90, torso: -10, uarm: 175, farm: 120 } },
+  hamcurl: { rig: 'side', anchor: 'toe2', at: [0.08, 0], prop: 'counter', tempo: [2.5, 0.4, 4.5, 0.8], lab: ['Dizini bük · 2–3 sn', 'Yavaşça bırak · 4–5 sn'],
+    A: { thigh: 180, shin: 180, foot: 90, thigh2: 180, shin2: 180, foot2: 90, torso: 0, uarm: 120, farm: 95 }, B: { thigh: 178, shin: 262, foot: 200, thigh2: 180, shin2: 180, foot2: 90, torso: 0, uarm: 120, farm: 95 } },
+  toeraise: { rig: 'side', anchor: 'ank', at: [0.06, 0.03], prop: 'counter', tempo: [2, 3, 2, 0.8], lab: ['Ayak uçlarını kaldır · 3 sn tut', 'Yavaşça indir'],
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 120, farm: 95 }, B: { thigh: 178, shin: 182, foot: 68, torso: 0, uarm: 120, farm: 95 } },
+  calf1: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'counter', tempo: [2, 1, 3, 0.8], lab: ['Tek ayakta yüksel · 2 sn', 'Yavaşça in · 3 sn'],
+    A: { thigh: 180, shin: 180, foot: 90, thigh2: 170, shin2: 215, foot2: 120, torso: 0, uarm: 120, farm: 95 }, B: { thigh: 180, shin: 180, foot: 125, thigh2: 170, shin2: 215, foot2: 120, torso: 0, uarm: 120, farm: 95 } },
+  splitsq: { rig: 'side', anchor: 'toe', at: [0.22, 0], tempo: [3, 0.5, 2, 0.8], lab: ['Dik in · 3 sn', 'Ön topuktan it, kalk'],
+    A: { thigh: 172, shin: 186, foot: 90, thigh2: 200, shin2: 205, foot2: 140, torso: 0, uarm: 180, farm: 180 }, B: { thigh: 135, shin: 192, foot: 90, thigh2: 188, shin2: 245, foot2: 150, torso: 0, uarm: 180, farm: 180 } },
+  legpress: { rig: 'side', anchor: 'hip', at: [0, 0.05], prop: 'bandStretch', tempo: [2, 0.6, 3, 0.8], lab: ['Nefes ver · bacağı it', 'Yavaşça geri getir'],
+    A: { thigh: 10, shin: 100, foot: 10, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 30, farm: 15 }, B: { thigh: 50, shin: 50, foot: 30, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 45, farm: 40 } },
+  leglower: { rig: 'side', anchor: 'hip', at: [0, 0.05], prop: 'bandStretch', tempo: [3, 0.5, 2.5, 0.8], lab: ['Bacağı yavaşça indir', 'Banda karşı kaldır'],
+    A: { thigh: 0, shin: 0, foot: -80, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 20, farm: 5 }, B: { thigh: 50, shin: 50, foot: -30, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 45, farm: 40 } },
+  sideabd: { rig: 'side', anchor: 'hip', at: [0, 0.07], tempo: [2, 0.6, 3.5, 0.8], lab: ['Üst bacağı kaldır · 2 sn', 'Yavaşça indir · 3–4 sn'],
+    A: { thigh: 90, shin: 90, foot: 0, thigh2: 100, shin2: 265, foot2: 265, torso: -90, uarm: 100, farm: 100 }, B: { thigh: 62, shin: 62, foot: -28, thigh2: 100, shin2: 265, foot2: 265, torso: -90, uarm: 100, farm: 100 } },
+  tandem: { rig: 'front', prop: 'counterFront', tempo: [1.5, 8, 1.5, 2], lab: ['Ayak ayak önüne · 10 sn tut', 'Ayak değiştir'], A: { mode: 'hold', tandem: 0 }, B: { mode: 'hold', tandem: 1 } },
+  wallsit: { rig: 'side', anchor: 'toe', at: [0.22, 0], prop: 'wall', tempo: [3, 6, 3, 1], lab: ['Duvarda kay · say ve nefes al', 'Yavaşça kalk'],
+    A: { thigh: 152, shin: 188, foot: 90, torso: 0, uarm: 180, farm: 180 }, B: { thigh: 135, shin: 190, foot: 90, torso: 0, uarm: 180, farm: 180 } },
+  shortfoot: { rig: 'foot', tempo: [2, 5, 1.5, 1.5], lab: ['Kemeri yükselt · 5 sn', 'Bırak'] },
 };
 // t sn → {P, rig, k (0=başlangıç,1=bitiş), lab}
 function demoPose(key, t) {
   const d = DEMOS[key]; if (!d) return null; const [a, h1, b, h0] = d.tempo, T = a + h1 + b + h0, x = ((t % T) + T) % T;
   let k, lab; if (x < a) { k = x / a; lab = d.lab[0]; } else if (x < a + h1) { k = 1; lab = d.lab[0]; } else if (x < a + h1 + b) { k = 1 - (x - a - h1) / b; lab = d.lab[1]; } else { k = 0; lab = d.lab[1]; }
   const e = k * k * (3 - 2 * k);
-  if (d.rig === 'breath') return { rig: 'breath', k: e, lab };
+  if (d.rig === 'breath' || d.rig === 'foot') return { rig: d.rig, k: e, lab };
   const g = {}; for (const key2 of new Set([...Object.keys(d.A), ...Object.keys(d.B)])) { const va = d.A[key2] ?? d.A[key2.replace('2', '')], vb = d.B[key2] ?? d.B[key2.replace('2', '')]; g[key2] = typeof va === 'number' ? va + (vb - va) * e : va; }
   return { rig: d.rig, P: d.rig === 'side' ? sideRig(g, d.anchor, d.at) : frontRig(g), k: e, lab, prop: d.prop };
 }
@@ -464,12 +527,12 @@ function migrateLog(list) {
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
   if (/tek bacak/.test(n)) return null;
-  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/]];
+  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/]];
   for (const [k, re] of rules) if (re.test(n)) return k;
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
 
 </script>
 <script type="module">
@@ -490,7 +553,10 @@ $('load').onchange = () => { prefs.load = $('load').value; savePrefs(); };
 $('hrMax').onchange = () => { prefs.hrMax = Number($('hrMax').value) || null; savePrefs(); };
 function savePrefs() { try { localStorage.setItem('egz_prefs', JSON.stringify(prefs)); } catch (e) {} }
 
-for (const [k, e] of Object.entries(EXERCISES)) $('ex').add(new Option(e.ad, k));
+{ const GR = [['kdz', 'Kalça · diz · ayak'], ['ust', 'Üst vücut ve gövde'], ['den', 'Denge · nefes · germe · ayak']], KDZ0 = ['squat', 'bridge', 'hinge', 'hipext', 'calf'], DEN0 = ['balance', 'breath', 'stretch'];
+  for (const [gk, gl] of GR) { const og = document.createElement('optgroup'); og.label = gl;
+    for (const [k, e] of Object.entries(EXERCISES)) { const grp = e.grp || (KDZ0.includes(k) ? 'kdz' : DEN0.includes(k) ? 'den' : 'ust'); if (grp === gk) og.appendChild(new Option(e.ad, k)); }
+    $('ex').appendChild(og); } }
 let vm = new ViewMeter(9), viewStat = { yan: 0, 'ön': 0 }, goWarnAt = 0;
 let holdT = null, guidedStop = false, guidedResult = null;
 function setEx() { const e = EXERCISES[$('ex').value], kind = e.kind || 'reps'; counter = kind === 'reps' ? new RepCounter(e) : { reset() {}, p: 0 }; holdT = kind === 'hold' ? new HoldTimer(e) : null; guidedResult = null;
@@ -583,7 +649,17 @@ function drawDemo(c, key, t) {
   g.lineCap = 'round'; g.lineJoin = 'round';
   if (p.rig === 'breath') { const r = (0.12 + 0.22 * p.k) * s; g.shadowColor = '#4fb3ff'; g.shadowBlur = 25; g.fillStyle = 'rgba(79,179,255,.25)'; g.strokeStyle = '#4fb3ff'; g.lineWidth = 3;
     g.beginPath(); g.arc(W / 2, H / 2 + 8, r, 0, 7); g.fill(); g.stroke(); g.shadowBlur = 0; return p.lab; }
+  if (p.rig === 'foot') { const k = p.k, bx = W / 2 - 0.42 * s, gy = Y(0.02), u = s;   // yandan ayak: topuk, kemer, başparmak tabanı, parmaklar
+    g.shadowColor = '#4fb3ff'; g.shadowBlur = 14; g.strokeStyle = '#8fd0ff'; g.lineWidth = 7; g.beginPath();
+    g.moveTo(bx, gy); g.quadraticCurveTo(bx + 0.35 * u, gy - (0.05 + 0.10 * k) * u, bx + 0.62 * u - 0.05 * k * u, gy); g.lineTo(bx + 0.8 * u - 0.05 * k * u, gy); g.stroke();
+    g.beginPath(); g.moveTo(bx, gy); g.quadraticCurveTo(bx - 0.04 * u, gy - 0.22 * u, bx + 0.12 * u, gy - 0.32 * u); g.lineTo(bx + 0.12 * u, gy - 0.6 * u); g.stroke(); g.shadowBlur = 0;
+    g.fillStyle = '#f2d03b'; g.font = 'bold 15px sans-serif'; g.fillText('↑ kemer', bx + 0.27 * u, gy - (0.10 + 0.10 * k) * u - 8); return p.lab; }
   const P = p.P, prop = p.prop, wood = '#6b5a45';
+  const box = (x0, x1, y0, y1, col) => { g.fillStyle = col; g.fillRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); };
+  if (prop === 'counter') { box(0.36, 0.62, 0, 0.66, '#3a3127'); line([0.33, 0.66], [0.62, 0.66], '#8a7356', 6); }
+  if (prop === 'counterFront') { box(0.30, 0.56, 0, 0.6, '#3a3127'); line([0.28, 0.6], [0.56, 0.6], '#8a7356', 6); }
+  if (prop === 'wall') { box(-0.62, -0.035, 0, 1.08, '#1f2a36'); line([-0.035, 0], [-0.035, 1.08], '#3d5470', 4); }
+  if (prop === 'chairSit') { const hx = P.hip[0], hy = P.hip[1] - 0.04; line([hx - 0.12, hy], [hx + 0.14, hy], wood, 5); line([hx - 0.12, 0], [hx - 0.12, hy + 0.32], wood, 5); line([hx + 0.12, 0], [hx + 0.12, hy], wood, 5); }
   if (prop === 'chair') { line([-0.32, 0.25], [-0.04, 0.25], wood, 5); line([-0.30, 0], [-0.30, 0.56], wood, 5); line([-0.06, 0], [-0.06, 0.25], wood, 5); }
   if (prop === 'stick') line([P.hip[0] - 0.05, P.hip[1]], [P.head[0] - 0.05, P.head[1] + 0.02], '#c9a46b', 4);
   if (prop === 'chairFront') { line([0.30, 0.45], [0.30, 0.0], wood, 5); line([0.30, 0.45], [0.48, 0.45], wood, 5); line([0.48, 0.45], [0.48, 0], wood, 5); line([0.30, 0.45], [0.30, 0.75], wood, 5); }
@@ -609,7 +685,7 @@ async function runGuided() {
   if (mode === 'guided') { guidedStop = true; return; }
   const e = EXERCISES[$('ex').value], P = e.plan, steps = [];
   if (P.type === 'breath') for (let i = 1; i <= P.cycles; i++) { steps.push(['Nefes al. ' + (i === 1 ? 'Burundan, karın yükselsin.' : ''), P.inSec, 'Nefes al · ' + i + '/' + P.cycles]); steps.push(['Yavaşça ver.', P.outSec, 'Ver · ' + i + '/' + P.cycles]); }
-  else for (let r = 1; r <= P.rounds; r++) for (const sd of P.sides) { steps.push([sd + ' bacak. Hafif gerilme yeterli, tut.', P.holdSec, sd + ' · tur ' + r + '/' + P.rounds]); steps.push(['Bırak, dinlen.', P.restSec, 'Dinlen']); }
+  else for (let r = 1; r <= P.rounds; r++) for (const sd of P.sides) { steps.push([sd + ' ' + (P.say || 'bacak. Hafif gerilme yeterli, tut.'), P.holdSec, sd + ' · tur ' + r + '/' + P.rounds]); steps.push(['Bırak, dinlen.', P.restSec, 'Dinlen']); }
   mode = 'guided'; guidedStop = false; $('guide').textContent = '■ Durdur'; $('demoBox').open = true; animKick(); setReps = []; $('n').textContent = 0;
   const t0 = performance.now(); let done = 0; say('Başlıyoruz. Nefesini tutma.', { urgent: true }); await sleep(1800);
   for (const [txt, sec, lbl] of steps) { if (guidedStop) break; say(txt, { urgent: true }); $('animLbl').textContent = lbl; $('cue').textContent = txt;
@@ -846,7 +922,7 @@ function processFrame(tNow, ts) {
   const fc = frameCheck(e, lm, side), fAdv = frameAdvice(fc, lm), adv = fAdv || (mode === 'hazirlik' ? viewAdv : '');
   if (mode === 'set' && !fAdv && viewAdv) { say(viewAdv, { key: 'view', gap: 10 }); $('cue').textContent = viewAdv + ' (önden ölçülen diz açısı yanlış çıkar)'; }
   $('frame').innerHTML = fc.map(x => '<span class="' + (x.ok ? 'ok' : 'no') + '">' + (x.ok ? '✓ ' : '✗ ') + x.ad + '</span>').join('');
-  const val = e.kind === 'hold' ? NaN : measure(e, lm, side, aspect);
+  const val = e.kind === 'hold' && !e.metric ? NaN : measure(e, lm, side, aspect);
   drawAngle(lm, side, e, val);
   handControl(lm);
   if (mode === 'hazirlik') {
@@ -856,7 +932,7 @@ function processFrame(tNow, ts) {
     composite(); return;
   }
   if (mode !== 'set' && mode !== 'file') { composite(); return; }
-  if (e.kind === 'hold') { holdFrame(e, lm, adv, tNow); composite(); return; }
+  if (e.kind === 'hold') { holdFrame(e, lm, adv, tNow, aspect); composite(); return; }
   // kadraj kapısı: gereken eklemler görünmüyorsa (telefona yürürken, kadrajdan çıkınca) sayma — 13.12 kaydındaki sahte 11. tekrar buradandı
   if (mode === 'set' && adv) { const rt = tNow - setT0; stat('KADRAJ DIŞI · ' + mmss(rt)); $('cue').textContent = adv; say(adv, { key: 'adv', gap: 8 }); composite(); return; }
   const rep = counter.update(val, tNow);
@@ -865,7 +941,8 @@ function processFrame(tNow, ts) {
   let cue = '';
   const tilt = trunkTilt(lm[LM.hip[side]], lm[LM.sh[side]], aspect);
   if (adv) cue = adv;
-  for (const [kind, lim, msg] of e.cues) if ((kind === 'trunk' && tilt > lim) || (kind === 'over' && val > lim)) { cue = msg; if (mode === 'set') say(msg, { key: 'cue-' + kind, gap: 6 }); }
+  const lean = Math.abs(Math.atan2(((lm[11].x + lm[12].x) - (lm[23].x + lm[24].x)) / 2 * aspect, ((lm[23].y + lm[24].y) - (lm[11].y + lm[12].y)) / 2) * 180 / Math.PI);
+  for (const [kind, lim, msg] of e.cues) if ((kind === 'trunk' && tilt > lim) || (kind === 'over' && val > lim) || (kind === 'lean' && lean > lim)) { cue = msg; if (mode === 'set') say(msg, { key: 'cue-' + kind, gap: 6 }); }
   if (rep) {
     if (mode === 'set') rep.rel = rep.t - setT0;
     else rep.rel = rep.t;
@@ -876,14 +953,14 @@ function processFrame(tNow, ts) {
   if (cue) $('cue').textContent = cue;
   composite();
 }
-function holdFrame(e, lm, adv, tNow) {
-  const held = !adv && e.held(lm), wasHeld = holdT.held, before = holdT.breaks; holdT.update(held, tNow); const rt = tNow - setT0;
+function holdFrame(e, lm, adv, tNow, aspect = 1) {
+  const held = !adv && e.held(lm, aspect), wasHeld = holdT.held, before = holdT.breaks; holdT.update(held, tNow); const rt = tNow - setT0;
   if (!series.length || rt - series[series.length - 1][0] >= 0.2) series.push([+rt.toFixed(2), held ? 100 : 0]);
   $('n').textContent = Math.floor(holdT.total); $('pb').style.width = Math.min(100, holdT.cur / e.holdSec * 100) + '%'; stat((held ? 'TUTUYOR · ' : 'BEKLİYOR · ') + mmss(rt));
   if (held && !wasHeld) say('Tut', { key: 'hold', gap: 3 });
   if (holdT.breaks > before) say('Sorun yok, destek al, tekrar dene.', { key: 'brk', gap: 5 });
-  if (holdT.cur >= e.holdSec && holdT.said !== holdT.breaks + 1) { holdT.said = holdT.breaks + 1; say('Süre tamam. Ayağını indir. Diğer ayakla devam et ya da dur de.', { urgent: true }); }
-  $('cue').textContent = adv || (held ? 'Tutuyorsun: ' + holdT.cur.toFixed(0) + ' / ' + e.holdSec + ' sn' : 'Bir ayağını birkaç cm kaldır (destek yanında olsun)');
+  if (holdT.cur >= e.holdSec && holdT.said !== holdT.breaks + 1) { holdT.said = holdT.breaks + 1; say(e.holdDone || 'Süre tamam.', { urgent: true }); }
+  $('cue').textContent = adv || (held ? 'Tutuyorsun: ' + holdT.cur.toFixed(0) + ' / ' + e.holdSec + ' sn' : (e.holdHint || 'Pozisyonu al'));
 }
 function advise(m) { if (m !== lastAdvice) { lastAdvice = m; say(m, { key: 'adv', gap: 3 }); } else say(m, { key: 'adv', gap: 8 }); }
 

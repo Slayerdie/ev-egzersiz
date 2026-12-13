@@ -103,6 +103,16 @@ for (const [k, d] of Object.entries(DEMOS)) { if (d.rig !== 'side') { assert(dem
 // kişisel veri depoda tutulmaz: dosya yalnız yerel test ortamında varsa çalışır
 const KISISEL = '/home/claude/work/app/eval/emre_20261213_seri.json';
 if (require('fs').existsSync(KISISEL)) for (const [r, n] of require(KISISEL).map((r, i) => [r, [12, 15, 15][i]])) { const c = new RepCounter(EXERCISES.squat); for (const [tt, v] of r.aci_seri) c.update(v, tt); assert.strictEqual(c.reps.length, n, r.tarih + ' sayım ' + c.reps.length); }
+// kalça-diz-ayak ölçümleri
+{ const { legAbd, footPitch, legSpread } = require('../src/core.js');
+  const B = () => Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
+  let L = B(); L[23] = { x: 0.48, y: 0.5 }; L[27] = { x: 0.48, y: 0.9 }; assert(legAbd(L, 0, 1) < 1); L[27] = { x: 0.48 - 0.4 * Math.tan(25 * Math.PI / 180), y: 0.9 }; assert(Math.abs(legAbd(L, 0, 1) - 25) < 0.5, 'abd');
+  L = B(); L[29] = { x: 0.5, y: 0.9 }; L[31] = { x: 0.6, y: 0.9 }; assert(Math.abs(footPitch(L, 0, 1)) < 0.5); L[31] = { x: 0.6, y: 0.9 - 0.1 * Math.tan(20 * Math.PI / 180) }; assert(Math.abs(footPitch(L, 0, 1) - 20) < 0.5, 'pitch');
+  L = B(); L[23] = L[24] = { x: 0.5, y: 0.5 }; L[27] = { x: 0.9, y: 0.5 }; L[28] = { x: 0.5 + 0.4 * Math.cos(30 * Math.PI / 180), y: 0.5 - 0.4 * Math.sin(30 * Math.PI / 180) }; assert(Math.abs(legSpread(L, 1) - 30) < 0.5, 'spread');
+  for (const k of ['hipabd', 'kneeext', 'hamcurl', 'toeraise', 'calf1', 'splitsq', 'legpress', 'leglower', 'sideabd', 'tandem', 'wallsit', 'shortfoot']) assert(EXERCISES[k] && DEMOS[k], 'eksik ' + k);
+  // oturarak diz açma: 90° → 165° salınımı 6 kez sayılmalı
+  let s = []; for (let i = 0; i < 6 * 40; i++) { const ph = (i % 40) / 40; s.push([127.5 - 37.5 * Math.cos(ph * 2 * Math.PI), i / 10]); } assert.strictEqual(run(EXERCISES.kneeext, s).reps.length, 6, 'diz açma sayımı');
+  s = []; for (let i = 0; i < 6 * 40; i++) { const ph = (i % 40) / 40; s.push([175 - 40 * (1 - Math.cos(ph * 2 * Math.PI)) / 2, i / 10]); } assert.strictEqual(run(EXERCISES.hamcurl, s).reps.length, 6, 'diz bükme sayımı'); }
 console.log('TÜM TESTLER GEÇTİ (yeni ölçümler, süre tutma, sıçrama kapısı dahil)');
 console.log('TÜM TESTLER GEÇTİ (tempo düzeltmesi, hazır kapısı, sesli komut, nabız dahil)');
 console.log('TÜM TESTLER GEÇTİ: açı, uyarlanır sayaç (6 squat, sığ tekrar, hedef/hız bayrakları, aykırı kare), köprü, gürültü, küçük genlik, taraf kilidi');

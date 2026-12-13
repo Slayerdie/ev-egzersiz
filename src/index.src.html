@@ -115,7 +115,7 @@ body.session #phase{display:none!important}
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
 <div id="status"><small>Model henüz yüklenmedi.</small></div>
-<small id="diag"></small> <small style="opacity:.6">· Sürüm v11 (yan/ön algısı + net ses)</small>
+<small id="diag"></small> <small style="opacity:.6">· Sürüm v12 (kalça · diz · ayak hareketleri)</small>
 <h3>Set kaydı</h3>
 <div class="f">
  <div><label>Bant / ağırlık</label><input id="load" list="bands" placeholder="seç ya da yaz"><datalist id="bands"><option value="Sarı bant · USR Superloop X-Light · 3,3–12 kg"><option value="Bantsız (vücut ağırlığı)"><option value="Süpürge sapı"></datalist></div>
@@ -176,7 +176,10 @@ $('load').onchange = () => { prefs.load = $('load').value; savePrefs(); };
 $('hrMax').onchange = () => { prefs.hrMax = Number($('hrMax').value) || null; savePrefs(); };
 function savePrefs() { try { localStorage.setItem('egz_prefs', JSON.stringify(prefs)); } catch (e) {} }
 
-for (const [k, e] of Object.entries(EXERCISES)) $('ex').add(new Option(e.ad, k));
+{ const GR = [['kdz', 'Kalça · diz · ayak'], ['ust', 'Üst vücut ve gövde'], ['den', 'Denge · nefes · germe · ayak']], KDZ0 = ['squat', 'bridge', 'hinge', 'hipext', 'calf'], DEN0 = ['balance', 'breath', 'stretch'];
+  for (const [gk, gl] of GR) { const og = document.createElement('optgroup'); og.label = gl;
+    for (const [k, e] of Object.entries(EXERCISES)) { const grp = e.grp || (KDZ0.includes(k) ? 'kdz' : DEN0.includes(k) ? 'den' : 'ust'); if (grp === gk) og.appendChild(new Option(e.ad, k)); }
+    $('ex').appendChild(og); } }
 let vm = new ViewMeter(9), viewStat = { yan: 0, 'ön': 0 }, goWarnAt = 0;
 let holdT = null, guidedStop = false, guidedResult = null;
 function setEx() { const e = EXERCISES[$('ex').value], kind = e.kind || 'reps'; counter = kind === 'reps' ? new RepCounter(e) : { reset() {}, p: 0 }; holdT = kind === 'hold' ? new HoldTimer(e) : null; guidedResult = null;
@@ -269,7 +272,17 @@ function drawDemo(c, key, t) {
   g.lineCap = 'round'; g.lineJoin = 'round';
   if (p.rig === 'breath') { const r = (0.12 + 0.22 * p.k) * s; g.shadowColor = '#4fb3ff'; g.shadowBlur = 25; g.fillStyle = 'rgba(79,179,255,.25)'; g.strokeStyle = '#4fb3ff'; g.lineWidth = 3;
     g.beginPath(); g.arc(W / 2, H / 2 + 8, r, 0, 7); g.fill(); g.stroke(); g.shadowBlur = 0; return p.lab; }
+  if (p.rig === 'foot') { const k = p.k, bx = W / 2 - 0.42 * s, gy = Y(0.02), u = s;   // yandan ayak: topuk, kemer, başparmak tabanı, parmaklar
+    g.shadowColor = '#4fb3ff'; g.shadowBlur = 14; g.strokeStyle = '#8fd0ff'; g.lineWidth = 7; g.beginPath();
+    g.moveTo(bx, gy); g.quadraticCurveTo(bx + 0.35 * u, gy - (0.05 + 0.10 * k) * u, bx + 0.62 * u - 0.05 * k * u, gy); g.lineTo(bx + 0.8 * u - 0.05 * k * u, gy); g.stroke();
+    g.beginPath(); g.moveTo(bx, gy); g.quadraticCurveTo(bx - 0.04 * u, gy - 0.22 * u, bx + 0.12 * u, gy - 0.32 * u); g.lineTo(bx + 0.12 * u, gy - 0.6 * u); g.stroke(); g.shadowBlur = 0;
+    g.fillStyle = '#f2d03b'; g.font = 'bold 15px sans-serif'; g.fillText('↑ kemer', bx + 0.27 * u, gy - (0.10 + 0.10 * k) * u - 8); return p.lab; }
   const P = p.P, prop = p.prop, wood = '#6b5a45';
+  const box = (x0, x1, y0, y1, col) => { g.fillStyle = col; g.fillRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); };
+  if (prop === 'counter') { box(0.36, 0.62, 0, 0.66, '#3a3127'); line([0.33, 0.66], [0.62, 0.66], '#8a7356', 6); }
+  if (prop === 'counterFront') { box(0.30, 0.56, 0, 0.6, '#3a3127'); line([0.28, 0.6], [0.56, 0.6], '#8a7356', 6); }
+  if (prop === 'wall') { box(-0.62, -0.035, 0, 1.08, '#1f2a36'); line([-0.035, 0], [-0.035, 1.08], '#3d5470', 4); }
+  if (prop === 'chairSit') { const hx = P.hip[0], hy = P.hip[1] - 0.04; line([hx - 0.12, hy], [hx + 0.14, hy], wood, 5); line([hx - 0.12, 0], [hx - 0.12, hy + 0.32], wood, 5); line([hx + 0.12, 0], [hx + 0.12, hy], wood, 5); }
   if (prop === 'chair') { line([-0.32, 0.25], [-0.04, 0.25], wood, 5); line([-0.30, 0], [-0.30, 0.56], wood, 5); line([-0.06, 0], [-0.06, 0.25], wood, 5); }
   if (prop === 'stick') line([P.hip[0] - 0.05, P.hip[1]], [P.head[0] - 0.05, P.head[1] + 0.02], '#c9a46b', 4);
   if (prop === 'chairFront') { line([0.30, 0.45], [0.30, 0.0], wood, 5); line([0.30, 0.45], [0.48, 0.45], wood, 5); line([0.48, 0.45], [0.48, 0], wood, 5); line([0.30, 0.45], [0.30, 0.75], wood, 5); }
@@ -295,7 +308,7 @@ async function runGuided() {
   if (mode === 'guided') { guidedStop = true; return; }
   const e = EXERCISES[$('ex').value], P = e.plan, steps = [];
   if (P.type === 'breath') for (let i = 1; i <= P.cycles; i++) { steps.push(['Nefes al. ' + (i === 1 ? 'Burundan, karın yükselsin.' : ''), P.inSec, 'Nefes al · ' + i + '/' + P.cycles]); steps.push(['Yavaşça ver.', P.outSec, 'Ver · ' + i + '/' + P.cycles]); }
-  else for (let r = 1; r <= P.rounds; r++) for (const sd of P.sides) { steps.push([sd + ' bacak. Hafif gerilme yeterli, tut.', P.holdSec, sd + ' · tur ' + r + '/' + P.rounds]); steps.push(['Bırak, dinlen.', P.restSec, 'Dinlen']); }
+  else for (let r = 1; r <= P.rounds; r++) for (const sd of P.sides) { steps.push([sd + ' ' + (P.say || 'bacak. Hafif gerilme yeterli, tut.'), P.holdSec, sd + ' · tur ' + r + '/' + P.rounds]); steps.push(['Bırak, dinlen.', P.restSec, 'Dinlen']); }
   mode = 'guided'; guidedStop = false; $('guide').textContent = '■ Durdur'; $('demoBox').open = true; animKick(); setReps = []; $('n').textContent = 0;
   const t0 = performance.now(); let done = 0; say('Başlıyoruz. Nefesini tutma.', { urgent: true }); await sleep(1800);
   for (const [txt, sec, lbl] of steps) { if (guidedStop) break; say(txt, { urgent: true }); $('animLbl').textContent = lbl; $('cue').textContent = txt;
@@ -532,7 +545,7 @@ function processFrame(tNow, ts) {
   const fc = frameCheck(e, lm, side), fAdv = frameAdvice(fc, lm), adv = fAdv || (mode === 'hazirlik' ? viewAdv : '');
   if (mode === 'set' && !fAdv && viewAdv) { say(viewAdv, { key: 'view', gap: 10 }); $('cue').textContent = viewAdv + ' (önden ölçülen diz açısı yanlış çıkar)'; }
   $('frame').innerHTML = fc.map(x => '<span class="' + (x.ok ? 'ok' : 'no') + '">' + (x.ok ? '✓ ' : '✗ ') + x.ad + '</span>').join('');
-  const val = e.kind === 'hold' ? NaN : measure(e, lm, side, aspect);
+  const val = e.kind === 'hold' && !e.metric ? NaN : measure(e, lm, side, aspect);
   drawAngle(lm, side, e, val);
   handControl(lm);
   if (mode === 'hazirlik') {
@@ -542,7 +555,7 @@ function processFrame(tNow, ts) {
     composite(); return;
   }
   if (mode !== 'set' && mode !== 'file') { composite(); return; }
-  if (e.kind === 'hold') { holdFrame(e, lm, adv, tNow); composite(); return; }
+  if (e.kind === 'hold') { holdFrame(e, lm, adv, tNow, aspect); composite(); return; }
   // kadraj kapısı: gereken eklemler görünmüyorsa (telefona yürürken, kadrajdan çıkınca) sayma — 13.12 kaydındaki sahte 11. tekrar buradandı
   if (mode === 'set' && adv) { const rt = tNow - setT0; stat('KADRAJ DIŞI · ' + mmss(rt)); $('cue').textContent = adv; say(adv, { key: 'adv', gap: 8 }); composite(); return; }
   const rep = counter.update(val, tNow);
@@ -551,7 +564,8 @@ function processFrame(tNow, ts) {
   let cue = '';
   const tilt = trunkTilt(lm[LM.hip[side]], lm[LM.sh[side]], aspect);
   if (adv) cue = adv;
-  for (const [kind, lim, msg] of e.cues) if ((kind === 'trunk' && tilt > lim) || (kind === 'over' && val > lim)) { cue = msg; if (mode === 'set') say(msg, { key: 'cue-' + kind, gap: 6 }); }
+  const lean = Math.abs(Math.atan2(((lm[11].x + lm[12].x) - (lm[23].x + lm[24].x)) / 2 * aspect, ((lm[23].y + lm[24].y) - (lm[11].y + lm[12].y)) / 2) * 180 / Math.PI);
+  for (const [kind, lim, msg] of e.cues) if ((kind === 'trunk' && tilt > lim) || (kind === 'over' && val > lim) || (kind === 'lean' && lean > lim)) { cue = msg; if (mode === 'set') say(msg, { key: 'cue-' + kind, gap: 6 }); }
   if (rep) {
     if (mode === 'set') rep.rel = rep.t - setT0;
     else rep.rel = rep.t;
@@ -562,14 +576,14 @@ function processFrame(tNow, ts) {
   if (cue) $('cue').textContent = cue;
   composite();
 }
-function holdFrame(e, lm, adv, tNow) {
-  const held = !adv && e.held(lm), wasHeld = holdT.held, before = holdT.breaks; holdT.update(held, tNow); const rt = tNow - setT0;
+function holdFrame(e, lm, adv, tNow, aspect = 1) {
+  const held = !adv && e.held(lm, aspect), wasHeld = holdT.held, before = holdT.breaks; holdT.update(held, tNow); const rt = tNow - setT0;
   if (!series.length || rt - series[series.length - 1][0] >= 0.2) series.push([+rt.toFixed(2), held ? 100 : 0]);
   $('n').textContent = Math.floor(holdT.total); $('pb').style.width = Math.min(100, holdT.cur / e.holdSec * 100) + '%'; stat((held ? 'TUTUYOR · ' : 'BEKLİYOR · ') + mmss(rt));
   if (held && !wasHeld) say('Tut', { key: 'hold', gap: 3 });
   if (holdT.breaks > before) say('Sorun yok, destek al, tekrar dene.', { key: 'brk', gap: 5 });
-  if (holdT.cur >= e.holdSec && holdT.said !== holdT.breaks + 1) { holdT.said = holdT.breaks + 1; say('Süre tamam. Ayağını indir. Diğer ayakla devam et ya da dur de.', { urgent: true }); }
-  $('cue').textContent = adv || (held ? 'Tutuyorsun: ' + holdT.cur.toFixed(0) + ' / ' + e.holdSec + ' sn' : 'Bir ayağını birkaç cm kaldır (destek yanında olsun)');
+  if (holdT.cur >= e.holdSec && holdT.said !== holdT.breaks + 1) { holdT.said = holdT.breaks + 1; say(e.holdDone || 'Süre tamam.', { urgent: true }); }
+  $('cue').textContent = adv || (held ? 'Tutuyorsun: ' + holdT.cur.toFixed(0) + ' / ' + e.holdSec + ' sn' : (e.holdHint || 'Pozisyonu al'));
 }
 function advise(m) { if (m !== lastAdvice) { lastAdvice = m; say(m, { key: 'adv', gap: 3 }); } else say(m, { key: 'adv', gap: 8 }); }
 

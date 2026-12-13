@@ -76,3 +76,8 @@ Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve 
 - **Ses:** en iyi Türkçe ses seçimi (gelişmiş ses öncelikli), hız seçimi (varsayılan 0,92), "Sesi dene", söylenen cümle ekranda, eski uyarılar birikmez, kısa net cümleler.
 - Kişisel kayıtlar depoda tutulmaz; gerçek kayıtlarla regresyon testi yalnız yerelde çalışır.
 
+## Sürüm egz-v12 (13.12.2026)
+- **12 yeni kalça · diz · ayak hareketi** (mevcutlar korundu; kaynak: Otago, ROS, Too Fit To Fracture, kullanıcının referans videoları): ayakta yana bacak açma, oturarak diz açma, ayakta diz bükme, parmak ucu kaldırma, tek ayak topuk kaldırma, destekli bölünmüş çömelme, sırtüstü banda karşı bacak itme, sırtüstü bantla bacak indirme, yan yatarak kalça açma, duvara yaslanma (süre, diz açısı aralığı), tandem duruş (süre), kısa ayak (sesli zamanlayıcı).
+- Liste gruplu: Kalça · diz · ayak / Üst vücut ve gövde / Denge · nefes · germe · ayak.
+- Animasyonlar: destek nesnesi sabit tezgâh (hareketli sandalyeye tutunma yok), duvar, oturma sandalyesi, ayak kemeri çizimi; yeni ölçümler: bacak abdüksiyon açısı, ayak ucu açısı, bacaklar arası açı, yana eğilme uyarısı.
+
