@@ -73,7 +73,7 @@ const pose = (lx, rx) => { const a = Array.from({ length: 33 }, () => ({ x: 0.5,
 assert(viewAdvice(EXERCISES.squat, pose(0.42, 0.58)).startsWith('Yan dön'), 'önden duruş yakalanmalı');   // Emre 13.12: önden durdu
 assert.strictEqual(viewAdvice(EXERCISES.squat, pose(0.49, 0.51)), '');
 assert.strictEqual(viewAdvice(EXERCISES.lateral, pose(0.42, 0.58)), '');
-assert(viewAdvice(EXERCISES.lateral, pose(0.49, 0.51)).startsWith('Kameraya önden'));
+assert(viewAdvice(EXERCISES.lateral, pose(0.49, 0.51)).startsWith('Telefona önden'));
 const mk2 = (n, dur, rng) => Array.from({ length: n }, (_, i) => ({ extreme: 170 - rng[i], rangeDeg: rng[i], reached: rng[i] >= 60, total: dur[i] }));
 let S1 = summarizeSet(EXERCISES.squat, mk2(6, [3, 3, 3.1, 3, 3.2, 3], [62, 63, 61, 62, 60, 62]));
 assert.strictEqual(S1.n, 6); assert.strictEqual(S1.peak, 107); assert.strictEqual(S1.fatigue.level, 0); assert.strictEqual(S1.reached, 6);
@@ -92,6 +92,17 @@ for (const [k, d] of Object.entries(DEMOS)) { if (d.rig !== 'side') { assert(dem
     for (const [a, b, L] of [['hip', 'knee', SEGL.thigh], ['knee', 'ank', SEGL.shin], ['hip', 'sh', SEGL.torso], ['sh', 'el', SEGL.uarm], ['el', 'wr', SEGL.farm], ['knee2', 'ank2', SEGL.shin]]) assert(Math.abs(D2(p[a], p[b]) - L) < 1e-9, k + ' ' + a + '-' + b);
     assert(Math.abs(p[d.anchor][0] - d.at[0]) < 1e-9 && Math.abs(p[d.anchor][1] - d.at[1]) < 1e-9, k + ' destek kaydı');
     assert(Math.min(...Object.values(p).map(q => q[1])) > -0.06, k + ' zeminin altına indi t=' + t.toFixed(2)); } }
+// yan/ön: z derinliği (13.12 kayıtlarındaki değerlerle)
+{ const { viewDepth, viewKind, ViewMeter } = require('../src/core.js');
+  const mk = (dz) => { const L = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0 })); L[11] = { x: 0.47, y: 0.3, z: 0 }; L[12] = { x: 0.53, y: 0.3, z: dz * 0.25 }; L[23] = { x: 0.48, y: 0.55, z: 0 }; L[24] = { x: 0.52, y: 0.55, z: dz * 0.25 }; return L; };
+  assert.strictEqual(viewKind(mk(0.1), 0.56), 'ön'); assert.strictEqual(viewKind(mk(0.26), 1.77), 'ön'); assert.strictEqual(viewKind(mk(0.8), 0.56), 'yan'); assert.strictEqual(viewKind(mk(1.8), 0.56), 'yan');
+  assert(viewAdvice(EXERCISES.squat, mk(0.1), 1.77).startsWith('Yan dön'), 'önden squat uyarı vermeli'); assert.strictEqual(viewAdvice(EXERCISES.squat, mk(1.5), 0.56), '');
+  assert.strictEqual(viewAdvice(EXERCISES.lateral, mk(1.5), 0.56), 'Telefona önden dön.');
+  const vm = new ViewMeter(9); for (let i = 0; i < 8; i++) vm.update('ön'); vm.update('yan'); assert.strictEqual(vm.kind(), 'ön'); for (let i = 0; i < 6; i++) vm.update('yan'); assert.strictEqual(vm.kind(), 'yan'); }
+// 13.12 üç squat setinin açı serisi: 12 / 15 / 15 iniş
+// kişisel veri depoda tutulmaz: dosya yalnız yerel test ortamında varsa çalışır
+const KISISEL = '/home/claude/work/app/eval/emre_20261213_seri.json';
+if (require('fs').existsSync(KISISEL)) for (const [r, n] of require(KISISEL).map((r, i) => [r, [12, 15, 15][i]])) { const c = new RepCounter(EXERCISES.squat); for (const [tt, v] of r.aci_seri) c.update(v, tt); assert.strictEqual(c.reps.length, n, r.tarih + ' sayım ' + c.reps.length); }
 console.log('TÜM TESTLER GEÇTİ (yeni ölçümler, süre tutma, sıçrama kapısı dahil)');
 console.log('TÜM TESTLER GEÇTİ (tempo düzeltmesi, hazır kapısı, sesli komut, nabız dahil)');
 console.log('TÜM TESTLER GEÇTİ: açı, uyarlanır sayaç (6 squat, sığ tekrar, hedef/hız bayrakları, aykırı kare), köprü, gürültü, küçük genlik, taraf kilidi');

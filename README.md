@@ -69,3 +69,10 @@ Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve 
 - **Sayım düzeltmeleri (13.12 iPhone kaydına göre):** etkin eşik %70 → %60 (kaçan 2 sığ tekrar artık sayılıyor), tek karelik açı sıçramaları yok sayılıyor, gereken eklemler kadrajda değilken sayılmıyor (telefona yürürken sahte tekrar). Gerçek açı serisiyle tekrar oynatma: 12 iniş → 12 sayım.
 - **Yedek yükle (JSON):** Safari'de kalan kayıtları ana ekran uygulamasına aktarmak için; aynı tarih+hareket tekrar eklenmez.
 - Test kanıtı: birim testleri (geometri: her karede uzuv boyu sabit, destek noktası sabit, zemin altına inmiyor), Chromium uçtan uca: köprü kamera akışı, iPhone akışı, denge akışı, sesli rehber + kayıt, yedek yükleme; sayfa hatası yok.
+
+## Sürüm egz-v11 (13.12.2026)
+- **Yan/ön algısı:** omuz ve kalçaların derinlik (z) farkı / gövde boyu; 1,5 sn çoğunluk oyu. Gerçek denemelerde önden ~0,1, yandan ~1,7 ölçüldü; eski omuz genişliği oranı iki durumda da ~0,5 çıktığı için ayırt etmiyordu.
+- Yön ölçülmeden "pozisyon tamam" denmez; yön yanlışken Başla / "başla" önce uyarır, ikinci denemede başlar; set sırasında 10 sn'de bir uyarır; özet ve kayıtta görünüm bilgisi.
+- **Ses:** en iyi Türkçe ses seçimi (gelişmiş ses öncelikli), hız seçimi (varsayılan 0,92), "Sesi dene", söylenen cümle ekranda, eski uyarılar birikmez, kısa net cümleler.
+- Kişisel kayıtlar depoda tutulmaz; gerçek kayıtlarla regresyon testi yalnız yerelde çalışır.
+

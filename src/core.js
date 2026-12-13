@@ -145,9 +145,9 @@ function frameAdvice(checks, lm) {
   const miss = checks.filter((c) => !c.ok).map((c) => c.k);
   if (!miss.length) return '';
   const low = miss.some((k) => k === 'ank' || k === 'knee'), high = miss.some((k) => k === 'sh' || k === 'wr' || k === 'el');
-  if (low && high) return 'Vücudun sığmıyor: biraz geri git ya da telefonu yatay çevir';
-  if (low) return 'Ayakların görünmüyor: telefonu biraz aşağı eğ ya da geri git';
-  return 'Üst vücudun görünmüyor: telefonu biraz yukarı eğ ya da geri git';
+  if (low && high) return 'Geri git. Tüm vücudun görünmüyor.';
+  if (low) return 'Ayakların görünmüyor. Biraz geri git.';
+  return 'Başın ve omzun görünmüyor. Biraz geri git.';
 }
 
 // ---------- Örnek hareket animasyonları (kendi tasarımımız; telif yok, uygulamaya gömülü) ----------
@@ -212,11 +212,30 @@ function viewRatio(lm, aspect = 1) {
   const mx = (lm[11].x + lm[12].x) / 2, my = (lm[11].y + lm[12].y) / 2, hx = (lm[23].x + lm[24].x) / 2, hy = (lm[23].y + lm[24].y) / 2;
   const tl = Math.hypot((mx - hx) * aspect, my - hy); return tl > 0 ? sw / tl : 0;
 }
+// Yan/ön ayrımı: omuz ve kalçaların kameraya uzaklık (z) farkı / gövde boyu.
+// Gerçek denemelerde ölçüldü: önden ~0,1 (en çok 0,26), yandan ~1,7 (en az 0,7). Omuz genişliği oranı ise ikisinde de ~0,5 çıktığı için tek başına ayırt etmiyordu.
+function viewDepth(lm, aspect = 1) {
+  if (lm[11].z == null || lm[23].z == null) return null;
+  const mx = (lm[11].x + lm[12].x) / 2, my = (lm[11].y + lm[12].y) / 2, hx = (lm[23].x + lm[24].x) / 2, hy = (lm[23].y + lm[24].y) / 2;
+  const tl = Math.hypot((mx - hx) * aspect, my - hy); if (!(tl > 0)) return null;
+  return (Math.abs(lm[11].z - lm[12].z) + Math.abs(lm[23].z - lm[24].z)) / 2 / tl;
+}
+function viewKind(lm, aspect = 1) {
+  const d = viewDepth(lm, aspect);
+  if (d != null && isFinite(d)) return d >= 0.45 ? 'yan' : 'ön';
+  return viewRatio(lm, aspect) > 0.45 ? 'ön' : 'yan';
+}
+const VIEW_MSG = { yan: 'Yan dön. Omzun telefona baksın.', 'ön': 'Telefona önden dön.' };
 function viewAdvice(ex, lm, aspect = 1) {
-  const r = viewRatio(lm, aspect);
-  if (ex.view === 'yan' && r > 0.45) return 'Yan dön: telefon sağında ya da solunda olsun, omzun kameraya baksın';
-  if (ex.view === 'ön' && r < 0.3) return 'Kameraya önden dön';
-  return '';
+  if (!ex.view) return '';
+  return viewKind(lm, aspect) === ex.view ? '' : VIEW_MSG[ex.view];
+}
+// Son ~1,5 sn'nin çoğunluğu (tek karelik hatalar yön uyarısını tetiklemesin)
+class ViewMeter {
+  constructor(n = 9) { this.n = n; this.q = []; }
+  reset() { this.q = []; }
+  update(kind) { this.q.push(kind); if (this.q.length > this.n) this.q.shift(); return this.kind(); }
+  kind() { if (this.q.length < Math.ceil(this.n / 2)) return null; const y = this.q.filter(k => k === 'yan').length; return y * 2 > this.q.length ? 'yan' : 'ön'; }
 }
 
 // Süre tutma (denge): tutulan süre, en uzun kesintisiz, kesinti sayısı
@@ -292,4 +311,4 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
