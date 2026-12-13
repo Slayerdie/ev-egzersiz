@@ -57,7 +57,18 @@ const g = new ReadyGate(2); assert(!g.update(true, 0)); assert(!g.update(true, 1
 assert.strictEqual(voiceIntent('Başla'), 'start'); assert.strictEqual(voiceIntent('tamam hazırım'), 'start'); assert.strictEqual(voiceIntent('dur'), 'stop'); assert.strictEqual(voiceIntent('bitir lütfen'), 'stop'); assert.strictEqual(voiceIntent('merhaba'), null);
 // nabız: 8 bit ve 16 bit biçim
 assert.strictEqual(parseHR([0x00, 72]), 72); assert.strictEqual(parseHR([0x01, 0x2c, 0x01]), 300); assert.strictEqual(parseHR([]), null);
-const { migrateLog, summarizeSet, viewAdvice } = require('../src/core.js');
+const { migrateLog, summarizeSet, viewAdvice, HoldTimer, thighBack, wristSpread } = require('../src/core.js');
+// yeni ölçümler
+const base = () => Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
+let L1 = base(); L1[0] = { x: 0.6, y: 0.1 }; L1[11] = L1[12] = { x: 0.5, y: 0.3 }; L1[23] = L1[24] = { x: 0.5, y: 0.55 }; L1[25] = { x: 0.5, y: 0.8 }; L1[26] = { x: 0.42, y: 0.78 };
+assert(thighBack(L1, 0, 1) < 1, 'dik bacak ~0'); assert(thighBack(L1, 1, 1) > 15, 'geriye uzanan bacak: ' + thighBack(L1, 1, 1));
+let L2 = base(); L2[11] = { x: 0.45, y: 0.3 }; L2[12] = { x: 0.55, y: 0.3 }; L2[15] = { x: 0.48, y: 0.3 }; L2[16] = { x: 0.52, y: 0.3 };
+assert(Math.round(wristSpread(L2, 1)) === 40); L2[15] = { x: 0.3, y: 0.3 }; L2[16] = { x: 0.7, y: 0.3 }; assert(Math.round(wristSpread(L2, 1)) === 400);
+const ht = new HoldTimer(EXERCISES.balance); for (let i = 0; i <= 50; i++) ht.update(i < 30 || i > 35, i * 0.2);   // 6 sn tut, 1 sn bırak, 3 sn tut
+const H = ht.finish(); assert(Math.abs(H.total - 8.8) < 0.3, 'toplam ' + H.total); assert.strictEqual(H.breaks, 1); assert(H.best >= 5.8 && H.best <= 6.2, 'en uzun ' + H.best);
+// sıçrama kapısı: tek karelik 52° hatası tekrar saymaz (13.12 iPhone kaydı)
+let sp = []; for (let i = 0; i < 60; i++) sp.push([170 + (i % 7) - 3, i / 5]); sp.splice(30, 0, [52, 6.05]);
+assert.strictEqual(run(EXERCISES.squat, sp).reps.length, 0, 'sıçrama tekrar saydı');
 const pose = (lx, rx) => { const a = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 })); a[11] = { x: lx, y: 0.3 }; a[12] = { x: rx, y: 0.3 }; a[23] = { x: lx + 0.01, y: 0.55 }; a[24] = { x: rx - 0.01, y: 0.55 }; return a; };
 assert(viewAdvice(EXERCISES.squat, pose(0.42, 0.58)).startsWith('Yan dön'), 'önden duruş yakalanmalı');   // Emre 13.12: önden durdu
 assert.strictEqual(viewAdvice(EXERCISES.squat, pose(0.49, 0.51)), '');
@@ -72,5 +83,15 @@ assert.strictEqual(summarizeSet(EXERCISES.squat, []).n, 0);
 assert.strictEqual(summarizeSet(EXERCISES.bridge, [{ extreme: 178, rangeDeg: 50, reached: true, total: 3 }]).peak, 178);
 const L0 = [{ agri: '12', rpe: '', borg: '', not: '' }, { agri: '2', rpe: '4', borg: '1', not: 'iyi' }];
 assert.strictEqual(migrateLog(L0), 1); assert.strictEqual(L0[0].agri, ''); assert(L0[0].not.includes('"12"')); assert.strictEqual(L0[1].agri, '2'); assert.strictEqual(migrateLog(L0), 0);
+// animasyonlar: her harekette, her anda uzuv boyları sabit, destek noktası sabit
+const { DEMOS, demoPose, SEGL } = require('../src/core.js');
+const D2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+for (const k of Object.keys(EXERCISES)) assert(DEMOS[k], 'animasyon eksik: ' + k);
+for (const [k, d] of Object.entries(DEMOS)) { if (d.rig !== 'side') { assert(demoPose(k, 1.3)); continue; }
+  for (let t = 0; t < 12; t += 0.37) { const p = demoPose(k, t).P;
+    for (const [a, b, L] of [['hip', 'knee', SEGL.thigh], ['knee', 'ank', SEGL.shin], ['hip', 'sh', SEGL.torso], ['sh', 'el', SEGL.uarm], ['el', 'wr', SEGL.farm], ['knee2', 'ank2', SEGL.shin]]) assert(Math.abs(D2(p[a], p[b]) - L) < 1e-9, k + ' ' + a + '-' + b);
+    assert(Math.abs(p[d.anchor][0] - d.at[0]) < 1e-9 && Math.abs(p[d.anchor][1] - d.at[1]) < 1e-9, k + ' destek kaydı');
+    assert(Math.min(...Object.values(p).map(q => q[1])) > -0.06, k + ' zeminin altına indi t=' + t.toFixed(2)); } }
+console.log('TÜM TESTLER GEÇTİ (yeni ölçümler, süre tutma, sıçrama kapısı dahil)');
 console.log('TÜM TESTLER GEÇTİ (tempo düzeltmesi, hazır kapısı, sesli komut, nabız dahil)');
 console.log('TÜM TESTLER GEÇTİ: açı, uyarlanır sayaç (6 squat, sığ tekrar, hedef/hız bayrakları, aykırı kare), köprü, gürültü, küçük genlik, taraf kilidi');

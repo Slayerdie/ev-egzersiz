@@ -25,6 +25,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}td,th{pa
 small{color:#8b99a8}
 [hidden]{display:none!important}
 #demoBox{background:#1b2027;border-radius:12px;padding:10px 12px;margin:8px 0 12px}
+#animWrap{position:relative;margin:2px 0 8px}#anim{width:100%;height:230px;display:block;background:radial-gradient(ellipse at 50% 85%,#16314f 0,#0c1118 70%);border-radius:12px}#animLbl{position:absolute;left:10px;top:8px;font-weight:700;color:#cfe3ff;text-shadow:0 1px 3px #000}
 #demoBox summary{cursor:pointer;padding:2px 0 6px}#steps{margin:0 0 8px;padding-left:20px;line-height:1.45}
 #demo{width:100%;max-height:60vh;border-radius:10px;background:#000;margin:6px 0}
 #links a{color:#4cc9f0;display:block;margin:4px 0}
@@ -83,6 +84,7 @@ body.session #phase{display:none!important}
 <div class="row">
  <select id="ex"></select>
  <button id="cam" class="p">Kamerayı aç</button>
+ <button id="guide" class="p" type="button" hidden>▶ Sesli başlat</button>
  <button id="flip" type="button">Kamera: ön</button>
  <button id="wide" type="button" hidden>Geniş açı</button>
  <label class="row" style="margin:0"><button id="pick" type="button">Video seç</button><input id="file" type="file" accept="video/*" hidden></label>
@@ -97,10 +99,11 @@ body.session #phase{display:none!important}
 </div>
 <div id="iosBar" hidden style="background:#3a2f10;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px">📌 <b>iPhone:</b> Kayıtların ve set videolarının silinmemesi için Safari'de <b>Paylaş → Ana Ekrana Ekle</b> de ve uygulamayı ana ekrandaki simgeden aç.</div>
 <small id="hint"></small>
-<details id="demoBox" open><summary><b>Nasıl yapılır</b> <small>(dokun: aç/kapat)</small></summary><ol id="steps"></ol>
+<details id="demoBox" open><summary><b>Nasıl yapılır</b> <small>(dokun: aç/kapat)</small></summary>
+ <div id="animWrap"><canvas id="anim"></canvas><div id="animLbl"></div></div><ol id="steps"></ol>
  <video id="demo" controls loop muted playsinline hidden></video>
- <div class="row"><button id="addDemo" type="button">Örnek video ekle</button><button id="delDemo" type="button" class="d" hidden>Örneği kaldır</button><input id="demoFile" type="file" accept="video/*" multiple hidden></div>
- <small id="demoMsg">Örnek videolar yalnız bu telefonda saklanır. Birden çok dosyayı aynı anda seçebilirsin; adından hareketle eşleşir.</small>
+ <div class="row"><button id="addDemo" type="button">Kendi videonu ekle (isteğe bağlı)</button><button id="delDemo" type="button" class="d" hidden>Örneği kaldır</button><input id="demoFile" type="file" accept="video/*" multiple hidden></div>
+ <small id="demoMsg">Yukarıdaki animasyon uygulamanın içinde gömülü, hiç silinmez. Kendi eklediğin videolar yalnız bu telefonda saklanır; Safari ile ana ekran simgesi ayrı depolama kullanır.</small>
  <div id="links"></div></details>
 <div id="frame"></div>
 <div class="stage" id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="sTop"><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button id="sFin" class="glass air" type="button">■ Seti bitir</button><span class="pill" id="sLbl">SET 1</span></div><div style="display:flex;gap:6px"><button id="sHand" class="glass ghost" type="button">✋ El</button><button id="sClose" class="glass ghost air" type="button">✕</button></div></div><span class="pill" id="sStat">HAZIRLIK</span><div id="count" hidden></div><div id="ovn">0</div><div id="ovc"></div><div id="hr" hidden></div><div id="phase" hidden></div><button id="go" class="air" type="button" hidden>Başla</button></div>
@@ -119,7 +122,7 @@ body.session #phase{display:none!important}
  <div><label>Nabız maks. (saatten)</label><input id="hrMaxIn" type="number" min="30" max="230"></div>
  <div style="grid-column:span 3"><label>Not</label><input id="note"></div>
 </div>
-<div class="row"><button id="save" class="p">Seti kaydet</button><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="clr" class="d">Kayıtları sil</button></div>
+<div class="row"><button id="save" class="p">Seti kaydet</button><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="imp" type="button">Yedek yükle (JSON)</button><input id="impFile" type="file" accept="application/json,.json" hidden><button id="clr" class="d">Kayıtları sil</button></div>
 <small id="saveMsg"></small>
 <table id="log"></table>
 <small>Kayıtlar ve set videoları yalnız bu telefonun tarayıcısında durur (sunucuya gitmez). Uygulamanın verisini silersen ya da tarayıcı verisini temizlersen kaybolur; düzenli CSV/JSON indir.</small>
@@ -150,7 +153,7 @@ body.session #phase{display:none!important}
 </main>
 <script>
 // Çekirdek mantık: açı hesabı + uyarlanır tekrar sayacı + hareket tanımları (tarayıcıda ve Node'da çalışır)
-const LM = { sh: [11, 12], el: [13, 14], wr: [15, 16], hip: [23, 24], knee: [25, 26], ank: [27, 28], heel: [29, 30] };
+const LM = { sh: [11, 12], el: [13, 14], wr: [15, 16], hip: [23, 24], knee: [25, 26], ank: [27, 28], heel: [29, 30], toe: [31, 32] };
 
 function sideVis(lm, s) { return [LM.sh, LM.hip, LM.knee, LM.ank, LM.el].reduce((t, k) => t + (lm[k[s]]?.visibility ?? 0), 0); }
 function pickSide(lm) { return sideVis(lm, 0) >= sideVis(lm, 1) ? 0 : 1; }
@@ -198,7 +201,32 @@ const EXERCISES = {
     view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.sh[s]], l[LM.el[s]], a),
     cues: [['over', 100, 'Omuz hizasını geçme']] },
+  calf: { ad: 'Topuk kaldırma (destekli)', vertex: 'ank', need: ['knee','ank','toe'], steps: ['Bir sandalye ya da tezgâha tutun', 'Ayak parmak uçlarında yüksel', 'Üstte 1 sn bekle', 'Topukları yavaşça indir'],
+    links: [], view: 'yan', dir: 'up', targetRel: 12, minAmp: 8, minSec: 1.0,
+    metric: (l, s, a) => angle(l[LM.knee[s]], l[LM.ank[s]], l[LM.toe[s]], a), cues: [] },
+  hipext: { ad: 'Destekli kalça açma (geriye)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Sandalye arkasına iki elle tutun, dik dur', 'Bir bacağı dizi düz, geriye uzat', 'Beli çukurlaştırma, gövde dik kalsın', 'Yavaşça geri getir; diğer bacakla da yap'],
+    links: [], view: 'yan', dir: 'up', targetRel: 15, minAmp: 10, minSec: 1.0,
+    metric: (l, s, a) => Math.max(...[0, 1].map(k => thighBack(l, k, a))), cues: [] },
+  pullapart: { ad: 'Göğüs önü bant açma', vertex: null, need: ['sh','el','wr'], both: true, steps: ['Bandı iki elle göğüs hizasında önde tut', 'Kolları yana açarak bandı ger', 'Kürek kemiklerini sıkıştır, omuzları kaldırma', 'Yavaşça geri getir'],
+    links: [], view: 'ön', dir: 'up', targetRel: 90, minAmp: 50, minSec: 1.0, unit: '%',
+    metric: (l, s, a) => wristSpread(l, a), cues: [] },
+  birddog: { ad: 'Kuş-köpek (dizler üstünde)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Dört ayak: eller omuz, dizler kalça altında', 'Bir kolu öne, karşı bacağı geriye uzat', 'Gövdeyi döndürme, beli çukurlaştırma, nefes tutma', 'Yavaşça indir; diğer tarafla da yap'],
+    links: [], view: 'yan', dir: 'up', targetRel: 55, minAmp: 35, minSec: 1.2,
+    metric: (l, s, a) => Math.max(angle(l[LM.sh[0]], l[LM.hip[0]], l[LM.knee[0]], a), angle(l[LM.sh[1]], l[LM.hip[1]], l[LM.knee[1]], a)), cues: [] },
+  balance: { ad: 'Tek ayak denge (süre)', kind: 'hold', holdSec: 20, need: ['hip','knee','ank'], both: true, steps: ['Mutlaka bir sandalye/tezgâh yanında dur, gerekirse parmak ucuyla tutun', 'Bir ayağını yerden birkaç cm kaldır', 'Gözler önde, nefes rahat', 'Süre tamam deyince ayağı indir; diğer ayakla tekrarla'],
+    links: [], view: 'ön', held: (l) => Math.abs(l[27].y - l[28].y) > 0.035 && (l[27].visibility ?? 1) > 0.5 && (l[28].visibility ?? 1) > 0.5, cues: [] },
+  breath: { ad: 'Diyafram nefesi (sesli)', kind: 'guided', plan: { type: 'breath', cycles: 6, inSec: 4, outSec: 6 }, steps: ['Sırtüstü yat ya da dik otur, bir el göğüste bir el karında', 'Burundan 4 sn nefes al, karın yükselsin', 'Ağızdan 6 sn yavaşça ver', 'Nefesi zorlama, baş dönmesi olursa dur'], links: [], cues: [] },
+  stretch: { ad: 'Arka bacak germe (sesli)', kind: 'guided', plan: { type: 'stretch', sides: ['Sağ', 'Sol'], rounds: 2, holdSec: 20, restSec: 10 }, steps: ['Sırtüstü yat, bir bacağı bantla yukarı kaldır', 'Diz düz, hafif gerilme hissi yeterli; ağrı olmamalı', '20 sn tut, nefes rahat', 'Diğer bacakla tekrarla'], links: [], cues: [] },
 };
+function thighBack(l, k, a) {   // uyluğun dikeyden geriye açısı (gövdenin baktığı yönün tersine)
+  const h = l[LM.hip[k]], kn = l[LM.knee[k]], s = l[LM.sh[k]]; if (!h || !kn || !s) return 0;
+  const tx = (kn.x - h.x) * a, ty = kn.y - h.y, ang = Math.atan2(tx, ty) * 180 / Math.PI;      // + sağa
+  const face = Math.sign((l[0] ? l[0].x : s.x) - s.x) || 1;                                    // burun yönü = ön
+  return Math.max(0, -face * ang);
+}
+function wristSpread(l, a) {     // bilekler arası / omuz genişliği × 100
+  const sw = Math.abs(l[11].x - l[12].x) * a || 1e-6; return Math.abs(l[15].x - l[16].x) * a / sw * 100;
+}
 
 // Değer: tek taraf (kilitli) ya da iki taraf ortalaması
 function measure(ex, lm, side, aspect) {
@@ -222,9 +250,12 @@ class SideLock {
 class RepCounter {
   constructor(ex) { this.ex = ex; this.reset(); }
   reset() { this.reps = []; this.state = 'rest'; this.buf = []; this.win = []; this.ema = null; this.lo = Infinity; this.hi = -Infinity;
-    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; this.tRest = null; }
+    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; this.tRest = null; this.lastV = null; this.lastT = null; this.spikes = 0; }
   update(v, t) {
     if (!isFinite(v)) return null;
+    // sıçrama kapısı: fiziksel olarak imkânsız hız (>320 birim/sn) tek karelik hatadır, yok say (13.12 iPhone kaydı: 168→52→171)
+    if (this.lastV != null && this.lastT != null && t > this.lastT) { const sp = Math.abs(v - this.lastV) / (t - this.lastT); if (sp > 320 && Math.abs(v - this.lastV) > 35) { this.spikes = (this.spikes || 0) + 1; if (this.spikes < 3) return null; } }
+    this.spikes = 0; this.lastV = v; this.lastT = t;
     this.buf.push(v); if (this.buf.length > 3) this.buf.shift();
     const med = [...this.buf].sort((a, b) => a - b)[Math.floor(this.buf.length / 2)];   // tek kare sıçramalarını atar
     this.ema = this.ema == null ? med : this.ema * 0.6 + med * 0.4;
@@ -238,13 +269,13 @@ class RepCounter {
       // başlangıç duruşuna yakınken zamanı tut (tekrar süresi buradan ölçülür)
       const restEnd = up ? this.lo : this.hi;
       if (this.tRest == null || Math.abs(x - restEnd) <= this.ex.minAmp * 0.25) this.tRest = t;
-      if (this.p >= 0.7 && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; this.t0 = this.tRest; }
+      if (this.p >= (this.ex.activeP || 0.6) && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; this.t0 = this.tRest; }
     } else {
       if (up ? x > this.extreme : x < this.extreme) { this.extreme = x; this.tPeak = t; }
       if (this.p <= 0.3) {
         this.state = 'rest';
         const rangeDeg = Math.abs(this.extreme - (up ? this.lo : this.hi));
-        const reached = up ? this.extreme >= this.ex.target : this.extreme <= this.ex.target;
+        const reached = this.ex.targetRel != null ? rangeDeg >= this.ex.targetRel : (up ? this.extreme >= this.ex.target : this.extreme <= this.ex.target);
         const goUp = this.tPeak - this.t0, back = t - this.tPeak, total = t - this.t0;
         const rep = { n: this.reps.length + 1, t, tStart: this.t0, rangeDeg: Math.round(rangeDeg), extreme: Math.round(this.extreme), reached,
           up: goUp, down: back, total, fast: total < (this.ex.minRep || 2.0) * 0.6 };
@@ -256,7 +287,7 @@ class RepCounter {
 }
 
 // Kadraj kontrolü: hareket için gereken eklemler görünüyor ve kadrajın içinde mi?
-const JOINT_AD = { sh: 'Omuz', el: 'Dirsek', wr: 'Bilek', hip: 'Kalça', knee: 'Diz', ank: 'Ayak bileği' };
+const JOINT_AD = { sh: 'Omuz', el: 'Dirsek', wr: 'Bilek', hip: 'Kalça', knee: 'Diz', ank: 'Ayak bileği', toe: 'Ayak ucu' };
 function frameCheck(ex, lm, side) {
   const sides = ex.both ? [0, 1] : [side];
   return (ex.need || []).map((k) => {
@@ -273,6 +304,62 @@ function frameAdvice(checks, lm) {
   return 'Üst vücudun görünmüyor: telefonu biraz yukarı eğ ya da geri git';
 }
 
+// ---------- Örnek hareket animasyonları (kendi tasarımımız; telif yok, uygulamaya gömülü) ----------
+const SEGL = { thigh: 0.24, shin: 0.24, foot: 0.07, torso: 0.30, neck: 0.13, uarm: 0.16, farm: 0.15 };
+const dirv = (a) => [Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180)];   // 0 = yukarı, +90 = ileri (+x)
+function sideRig(g, anchor, at) {
+  const P = { hip: [0, 0] }, add = (from, len, a) => { const d = dirv(a); return [P[from][0] + len * d[0], P[from][1] + len * d[1]]; };
+  P.knee = add('hip', SEGL.thigh, g.thigh); P.ank = add('knee', SEGL.shin, g.shin); P.toe = add('ank', SEGL.foot, g.foot);
+  P.knee2 = add('hip', SEGL.thigh, g.thigh2 ?? g.thigh); P.ank2 = add('knee2', SEGL.shin, g.shin2 ?? g.shin); P.toe2 = add('ank2', SEGL.foot, g.foot2 ?? g.foot);
+  P.sh = add('hip', SEGL.torso, g.torso); P.head = add('sh', SEGL.neck, g.torso + (g.neck || 0));
+  P.el = add('sh', SEGL.uarm, g.uarm); P.wr = add('el', SEGL.farm, g.farm); P.el2 = add('sh', SEGL.uarm, g.uarm2 ?? g.uarm); P.wr2 = add('el2', SEGL.farm, g.farm2 ?? g.farm);
+  const dx = at[0] - P[anchor][0], dy = at[1] - P[anchor][1]; for (const k in P) P[k] = [P[k][0] + dx, P[k][1] + dy]; return P;
+}
+function frontRig(g) {
+  const P = {}, s = [-1, 1];
+  s.forEach((d, i) => { const k = i ? 'R' : 'L', lift = i === 0 ? (g.lift || 0) : 0;
+    P['hip' + k] = [d * 0.07, 0.48]; P['knee' + k] = [d * 0.075, 0.24 + 0.08 * lift]; P['ank' + k] = [d * 0.075, 0.0 + 0.12 * lift];
+    P['sh' + k] = [d * 0.11, 0.78];
+    if (g.mode === 'abd') { const a = (g.abd || 0) * Math.PI / 180; P['el' + k] = [d * (0.11 + 0.16 * Math.sin(a)), 0.78 - 0.16 * Math.cos(a)]; P['wr' + k] = [d * (0.11 + 0.31 * Math.sin(a)), 0.78 - 0.31 * Math.cos(a)]; }
+    else if (g.mode === 'apart') { const t = g.spread || 0; P['el' + k] = [d * (0.07 + 0.2 * t), 0.74]; P['wr' + k] = [d * (0.04 + 0.36 * t), 0.74]; }
+    else { P['el' + k] = [d * 0.14, 0.62]; P['wr' + k] = [d * 0.15, 0.47]; } });
+  P.head = [0, 0.9]; return P;
+}
+const DEMOS = {
+  squat: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'chair', tempo: [2, 0.4, 1.5, 0.8], lab: ['Otur · 2 sn', 'Kalk · nefes ver'],
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 90, farm: 90 }, B: { thigh: 105, shin: 205, foot: 90, torso: 40, uarm: 90, farm: 90 } },
+  hinge: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'stick', tempo: [2, 0.4, 1.6, 0.8], lab: ['Kalçayı geri it · 2 sn', 'Kalçayı sıkarak dikleş'],
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 180, farm: 180 }, B: { thigh: 165, shin: 190, foot: 90, torso: 58, uarm: 180, farm: 180 } },
+  bridge: { rig: 'side', anchor: 'ank', at: [0.25, 0.02], tempo: [1.8, 1.0, 1.8, 0.8], lab: ['Kalçayı kaldır · nefes ver', 'Yavaşça indir'],
+    A: { thigh: 45, shin: 160, foot: 90, torso: -95, uarm: 92, farm: 92 }, B: { thigh: 70, shin: 175, foot: 90, torso: -110, uarm: 95, farm: 95 } },
+  row: { rig: 'side', anchor: 'hip', at: [0, 0.03], prop: 'bandRow', tempo: [1.6, 0.6, 2, 0.6], lab: ['Dirsekleri geri çek', 'Yavaşça bırak'],
+    A: { thigh: 90, shin: 90, foot: 0, torso: -8, uarm: 100, farm: 95 }, B: { thigh: 90, shin: 90, foot: 0, torso: -8, uarm: 205, farm: 95 } },
+  press: { rig: 'side', anchor: 'toe', at: [0.12, 0], tempo: [1.6, 0.4, 2, 0.6], lab: ['Yukarı it · nefes ver', 'Yavaşça indir'],
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 165, farm: 15 }, B: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 8, farm: 4 } },
+  lateral: { rig: 'front', tempo: [1.6, 0.4, 2, 0.6], lab: ['Kolları omuz hizasına kaldır', 'Yavaşça indir'], A: { mode: 'abd', abd: 12 }, B: { mode: 'abd', abd: 85 } },
+  calf: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'chair', tempo: [1.2, 1.0, 1.8, 0.6], lab: ['Parmak ucunda yüksel', 'Topukları yavaşça indir'],
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 120, farm: 95 }, B: { thigh: 180, shin: 180, foot: 120, torso: 0, uarm: 120, farm: 95 } },
+  hipext: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'chair', tempo: [1.5, 0.6, 1.8, 0.6], lab: ['Bacağı geriye uzat', 'Yavaşça geri getir'],
+    A: { thigh: 180, shin: 180, foot: 90, thigh2: 180, shin2: 180, torso: 0, uarm: 125, farm: 95 }, B: { thigh: 180, shin: 180, foot: 90, thigh2: 203, shin2: 203, torso: 4, uarm: 125, farm: 95 } },
+  pullapart: { rig: 'front', prop: 'bandApart', tempo: [1.4, 0.5, 1.8, 0.6], lab: ['Bandı yana aç', 'Yavaşça geri getir'], A: { mode: 'apart', spread: 0 }, B: { mode: 'apart', spread: 1 } },
+  birddog: { rig: 'side', anchor: 'knee', at: [0, 0.03], tempo: [1.8, 1.2, 1.8, 0.8], lab: ['Kol öne, karşı bacak geriye', 'Yavaşça indir'],
+    A: { thigh: 180, shin: 270, foot: 270, torso: 82, uarm: 180, farm: 180, thigh2: 180, shin2: 270, foot2: 270 },
+    B: { thigh: 180, shin: 270, foot: 270, torso: 82, uarm: 180, farm: 180, uarm2: 90, farm2: 90, thigh2: 270, shin2: 270, foot2: 270 } },
+  balance: { rig: 'front', prop: 'chairFront', tempo: [1.0, 6, 1.0, 2], lab: ['Ayağı hafifçe kaldır · tut', 'İndir, dinlen'], A: { mode: 'down', lift: 0 }, B: { mode: 'down', lift: 1 } },
+  stretch: { rig: 'side', anchor: 'hip', at: [0, 0.05], prop: 'bandStretch', tempo: [3, 4, 2, 1], lab: ['Bacağı yukarı · hafif gerilme', 'Bırak, nefes'],
+    A: { thigh: 45, shin: 45, foot: 30, thigh2: 90, shin2: 90, foot2: 0, torso: -90, uarm: 50, farm: 35 }, B: { thigh: 25, shin: 25, foot: 10, thigh2: 90, shin2: 90, foot2: 0, torso: -90, uarm: 35, farm: 25 } },
+  breath: { rig: 'breath', tempo: [4, 0, 6, 0], lab: ['Burundan al · 4 sn', 'Ağızdan ver · 6 sn'] },
+};
+// t sn → {P, rig, k (0=başlangıç,1=bitiş), lab}
+function demoPose(key, t) {
+  const d = DEMOS[key]; if (!d) return null; const [a, h1, b, h0] = d.tempo, T = a + h1 + b + h0, x = ((t % T) + T) % T;
+  let k, lab; if (x < a) { k = x / a; lab = d.lab[0]; } else if (x < a + h1) { k = 1; lab = d.lab[0]; } else if (x < a + h1 + b) { k = 1 - (x - a - h1) / b; lab = d.lab[1]; } else { k = 0; lab = d.lab[1]; }
+  const e = k * k * (3 - 2 * k);
+  if (d.rig === 'breath') return { rig: 'breath', k: e, lab };
+  const g = {}; for (const key2 of new Set([...Object.keys(d.A), ...Object.keys(d.B)])) { const va = d.A[key2] ?? d.A[key2.replace('2', '')], vb = d.B[key2] ?? d.B[key2.replace('2', '')]; g[key2] = typeof va === 'number' ? va + (vb - va) * e : va; }
+  return { rig: d.rig, P: d.rig === 'side' ? sideRig(g, d.anchor, d.at) : frontRig(g), k: e, lab, prop: d.prop };
+}
+
 // Görünüm kontrolü: yan duruşta omuzlar üst üste biner (oran küçük), önden bakınca omuz genişliği gövde boyuna yakındır
 function viewRatio(lm, aspect = 1) {
   const sw = Math.abs(lm[11].x - lm[12].x) * aspect;
@@ -284,6 +371,20 @@ function viewAdvice(ex, lm, aspect = 1) {
   if (ex.view === 'yan' && r > 0.45) return 'Yan dön: telefon sağında ya da solunda olsun, omzun kameraya baksın';
   if (ex.view === 'ön' && r < 0.3) return 'Kameraya önden dön';
   return '';
+}
+
+// Süre tutma (denge): tutulan süre, en uzun kesintisiz, kesinti sayısı
+class HoldTimer {
+  constructor(ex) { this.ex = ex; this.reset(); }
+  reset() { this.total = 0; this.cur = 0; this.best = 0; this.breaks = 0; this.lastT = null; this.held = false; this.segs = []; }
+  update(held, t) {
+    const dt = this.lastT == null ? 0 : Math.min(0.5, Math.max(0, t - this.lastT)); this.lastT = t;
+    if (held) { this.total += dt; this.cur += dt; if (this.cur > this.best) this.best = this.cur; }
+    else if (this.held && this.cur >= 1) { this.breaks++; this.segs.push(+this.cur.toFixed(1)); this.cur = 0; }
+    else if (!held) this.cur = 0;
+    this.held = held; return this.total;
+  }
+  finish() { if (this.cur >= 1) this.segs.push(+this.cur.toFixed(1)); this.cur = 0; return { total: +this.total.toFixed(1), best: +this.best.toFixed(1), breaks: this.breaks, segs: this.segs }; }
 }
 
 // Set özeti: en uç açı, ortalama hareket, hedefe ulaşan, tekrar süreleri, yorgunluk
@@ -340,12 +441,12 @@ function migrateLog(list) {
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
   if (/tek bacak/.test(n)) return null;
-  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/]];
+  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/]];
   for (const [k, re] of rules) if (re.test(n)) return k;
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
 
 </script>
 <script type="module">
@@ -366,9 +467,15 @@ $('hrMax').onchange = () => { prefs.hrMax = Number($('hrMax').value) || null; sa
 function savePrefs() { try { localStorage.setItem('egz_prefs', JSON.stringify(prefs)); } catch (e) {} }
 
 for (const [k, e] of Object.entries(EXERCISES)) $('ex').add(new Option(e.ad, k));
-function setEx() { const e = EXERCISES[$('ex').value]; counter = new RepCounter(e); lock = new SideLock(); setReps = []; $('n').textContent = 0; $('cue').textContent = '';
+let holdT = null, guidedStop = false, guidedResult = null;
+function setEx() { const e = EXERCISES[$('ex').value], kind = e.kind || 'reps'; counter = kind === 'reps' ? new RepCounter(e) : { reset() {}, p: 0 }; holdT = kind === 'hold' ? new HoldTimer(e) : null; guidedResult = null;
+  lock = new SideLock(); setReps = []; $('n').textContent = 0; $('cue').textContent = '';
+  for (const id of ['cam', 'flip', 'pick']) $(id).hidden = kind === 'guided'; $('guide').hidden = kind !== 'guided'; if (kind === 'guided') $('wide').hidden = true;
+  document.querySelector('.hud small').textContent = kind === 'reps' ? 'tekrar' : 'saniye';
+  if (kind === 'guided') { $('hint').textContent = 'Kamera gerekmez. "Sesli başlat"a bas; telefon sesli olarak saydırır. Telefonun sesi açık olsun.'; return; }
+  if (kind === 'hold') { $('hint').textContent = 'Kamera önden görsün, tüm vücudun kadrajda olsun. Mutlaka bir sandalye ya da tezgâhın yanında dur. Ayak kalkınca süre sayılır, inince durur.'; return; }
   $('hint').textContent = 'Kamera yönü: ' + e.view + ' görünüm. Telefonu bel hizasına, yaklaşık 2–3 metreye koy; sığmazsan yatay çevir. Kamera açılınca sesli olarak yönlendiririm; pozisyon tamam olunca "başla" de ya da Başla düğmesine bas.'; }
-$('ex').onchange = () => { setEx(); showDemo(); }; setEx();
+$('ex').onchange = () => { setEx(); showDemo(); animKick(); }; setEx();
 new MutationObserver(() => { $('ovn').textContent = $('n').textContent; }).observe($('n'), { childList: true, characterData: true, subtree: true });
 new MutationObserver(() => { $('ovc').textContent = $('cue').textContent; }).observe($('cue'), { childList: true, characterData: true, subtree: true });
 function focusStage() { $('demoBox').open = false; $('frame').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -431,6 +538,57 @@ $('demoFile').onchange = async (ev) => {
 };
 $('delDemo').onclick = async () => { await idb('readwrite', (st) => st.delete($('ex').value)); showDemo(); };
 
+// ---------- Gömülü örnek animasyon (kendi çizimimiz, telif yok, her cihazda var) ----------
+const SIDE_B = [['hip','knee'],['knee','ank'],['ank','toe'],['hip','sh'],['sh','el'],['el','wr']], SIDE_F = [['hip','knee2'],['knee2','ank2'],['ank2','toe2'],['sh','el2'],['el2','wr2']];
+const FRONT_B = [['hipL','hipR'],['shL','shR'],['hipL','kneeL'],['kneeL','ankL'],['hipR','kneeR'],['kneeR','ankR'],['shL','elL'],['elL','wrL'],['shR','elR'],['elR','wrR']];
+function drawDemo(c, key, t) {
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth || 300, H = c.clientHeight || 220; if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const p = demoPose(key, t); if (!p) return ''; const s = Math.min(W / 1.25, (H - 30) / 1.08), X = (x) => W / 2 + x * s, Y = (y) => H - 14 - y * s;
+  g.strokeStyle = '#2a4a6e'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, Y(0)); g.lineTo(W - 10, Y(0)); g.stroke();
+  const line = (a, b, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(b[0]), Y(b[1])); g.stroke(); };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  if (p.rig === 'breath') { const r = (0.12 + 0.22 * p.k) * s; g.shadowColor = '#4fb3ff'; g.shadowBlur = 25; g.fillStyle = 'rgba(79,179,255,.25)'; g.strokeStyle = '#4fb3ff'; g.lineWidth = 3;
+    g.beginPath(); g.arc(W / 2, H / 2 + 8, r, 0, 7); g.fill(); g.stroke(); g.shadowBlur = 0; return p.lab; }
+  const P = p.P, prop = p.prop, wood = '#6b5a45';
+  if (prop === 'chair') { line([-0.32, 0.25], [-0.04, 0.25], wood, 5); line([-0.30, 0], [-0.30, 0.56], wood, 5); line([-0.06, 0], [-0.06, 0.25], wood, 5); }
+  if (prop === 'stick') line([P.hip[0] - 0.05, P.hip[1]], [P.head[0] - 0.05, P.head[1] + 0.02], '#c9a46b', 4);
+  if (prop === 'chairFront') { line([0.30, 0.45], [0.30, 0.0], wood, 5); line([0.30, 0.45], [0.48, 0.45], wood, 5); line([0.48, 0.45], [0.48, 0], wood, 5); line([0.30, 0.45], [0.30, 0.75], wood, 5); }
+  const band = '#f2d03b';
+  if (prop === 'bandRow') line(P.toe, P.wr, band, 3);
+  if (prop === 'bandStretch') line(P.toe, P.wr, band, 3);
+  if (prop === 'bandApart') line(P.wrL, P.wrR, band, 6 - 3.5 * p.k);
+  g.shadowColor = '#4fb3ff'; g.shadowBlur = 14;
+  if (p.rig === 'side') { for (const [a, b] of SIDE_F) line(P[a], P[b], 'rgba(120,170,230,.55)', 7); for (const [a, b] of SIDE_B) line(P[a], P[b], '#8fd0ff', 8); }
+  else { for (const [a, b] of FRONT_B) line(P[a], P[b], '#8fd0ff', 8); line([(P.hipL[0] + P.hipR[0]) / 2, P.hipL[1]], [(P.shL[0] + P.shR[0]) / 2, P.shL[1]], '#8fd0ff', 9); }
+  g.fillStyle = '#8fd0ff'; g.beginPath(); g.arc(X(P.head[0]), Y(P.head[1]), 0.062 * s, 0, 7); g.fill(); g.shadowBlur = 0;
+  return p.lab;
+}
+let animOn = false;
+function animLoop() { const open = $('demoBox').open && !document.body.classList.contains('session'); if (!open && mode !== 'guided') { animOn = false; return; }
+  const lab = drawDemo($('anim'), $('ex').value, performance.now() / 1000); if (mode !== 'guided') $('animLbl').textContent = lab; requestAnimationFrame(animLoop); }
+function animKick() { if (!animOn) { animOn = true; requestAnimationFrame(animLoop); } }
+$('demoBox').addEventListener('toggle', animKick);
+
+// ---------- Kamerasız sesli rehber (nefes, germe) ----------
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function runGuided() {
+  if (mode === 'guided') { guidedStop = true; return; }
+  const e = EXERCISES[$('ex').value], P = e.plan, steps = [];
+  if (P.type === 'breath') for (let i = 1; i <= P.cycles; i++) { steps.push(['Nefes al. ' + (i === 1 ? 'Burundan, karın yükselsin.' : ''), P.inSec, 'Nefes al · ' + i + '/' + P.cycles]); steps.push(['Yavaşça ver.', P.outSec, 'Ver · ' + i + '/' + P.cycles]); }
+  else for (let r = 1; r <= P.rounds; r++) for (const sd of P.sides) { steps.push([sd + ' bacak. Hafif gerilme yeterli, tut.', P.holdSec, sd + ' · tur ' + r + '/' + P.rounds]); steps.push(['Bırak, dinlen.', P.restSec, 'Dinlen']); }
+  mode = 'guided'; guidedStop = false; $('guide').textContent = '■ Durdur'; $('demoBox').open = true; animKick(); setReps = []; $('n').textContent = 0;
+  const t0 = performance.now(); let done = 0; say('Başlıyoruz. Nefesini tutma.', { urgent: true }); await sleep(1800);
+  for (const [txt, sec, lbl] of steps) { if (guidedStop) break; say(txt, { urgent: true }); $('animLbl').textContent = lbl; $('cue').textContent = txt;
+    for (let k = sec; k > 0 && !guidedStop; k--) { $('n').textContent = k; $('pb').style.width = ((sec - k + 1) / sec * 100) + '%'; await sleep(1000); }
+    if (!guidedStop) done++; }
+  const full = done === steps.length; guidedResult = { tamamlanan_adim: done, toplam_adim: steps.length, sure_sn: Math.round((performance.now() - t0) / 1000) };
+  mode = 'idle'; $('guide').textContent = '▶ Sesli başlat'; $('n').textContent = 0; $('pb').style.width = '0%';
+  $('cue').textContent = (full ? 'Tamamlandı. ' : 'Durduruldu (' + done + '/' + steps.length + ' adım). ') + 'İstersen nefes darlığı ve not yazıp "Seti kaydet"e bas.';
+  say(full ? 'Tamamlandı. Kaydetmeyi unutma.' : 'Durdurdum.', { urgent: true }); $('save').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('guide').onclick = runGuided;
+
 // ---------- Model ----------
 async function ensureModel() {
   if (landmarker) return;
@@ -467,15 +625,16 @@ function onReady() {
 async function beginSet() {
   if (mode !== 'hazirlik') return; clearTimeout(autoTimer); $('go').hidden = true;
   mode = 'countdown'; say('Üç, iki, bir, başla.', { urgent: true }); await countdown(3);
-  counter.reset(); lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
+  counter.reset(); if (holdT) { holdT.reset(); holdT.said = 0; } lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
   $('cue').textContent = 'Başla. Bitince "dur" de ya da Seti bitir.'; lastFrameAt = performance.now(); setTimeout(() => { if (mode === 'set') { startRec(); if (v.paused) v.play().catch(() => {}); } }, 600); cmdSync();
 }
 $('go').onclick = () => { if (mode === 'hazirlik') beginSet(); };
 function finishSet(note) {
-  const n = setReps.length; stopRec(); clearTimeout(autoTimer); $('go').hidden = true;
+  if (holdT) holdT.res = holdT.finish();
+  const n = holdT ? Math.round(holdT.res.total) : setReps.length; stopRec(); clearTimeout(autoTimer); $('go').hidden = true;
   mode = stream ? 'summary' : 'idle'; cmdSync(); stat('SET ÖZETİ');
-  $('cue').textContent = (note ? note + ' ' : '') + 'Set bitti: ' + n + ' tekrar.';
-  say('Set bitti. ' + (SAYI[n] || n) + ' tekrar. Özet ekranda.', { urgent: true });
+  $('cue').textContent = (note ? note + ' ' : '') + 'Set bitti: ' + n + (holdT ? ' saniye tutuldu.' : ' tekrar.');
+  say('Set bitti. ' + (SAYI[n] || n) + (holdT ? ' saniye.' : ' tekrar.') + ' Özet ekranda.', { urgent: true });
   showSummary(); setTimeout(attachSumVideo, 400);
 }
 $('fin').onclick = () => { if (mode === 'set') finishSet(); else if (mode === 'hazirlik' || mode === 'countdown') endSession(); else stop(); };
@@ -547,7 +706,7 @@ function drawPose(lm, side, e) {
   for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) { const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, lw * 1.1, 0, 7); ctx.fill(); }
   ctx.restore();
 }
-const NEIGH = { knee: ['hip', 'ank'], hip: ['sh', 'knee'], el: ['sh', 'wr'], sh: ['hip', 'el'] };
+const NEIGH = { ank: ['knee', 'toe'], knee: ['hip', 'ank'], hip: ['sh', 'knee'], el: ['sh', 'wr'], sh: ['hip', 'el'] };
 function drawAngle(lm, side, e, val) {
   if (!e.vertex || !isFinite(val)) return;
   const W = cv.width, H = cv.height, sides = e.both ? [0, 1] : [side];
@@ -611,7 +770,8 @@ function showSummary() {
   const e = EXERCISES[$('ex').value], S = summarizeSet(e, setReps), dur = series.length ? series[series.length - 1][0] : 0; lastSummary = S;
   $('sumLbl').textContent = 'SET ' + setNo() + ' · ' + e.ad.toUpperCase(); $('sumN').textContent = S.n; $('sumT').textContent = mmss(dur);
   $('sumPeak').textContent = S.peak == null ? '–' : S.peak + '°'; $('sumAvg').textContent = S.n ? 'ort. ' + S.avgRange + '° hareket' : '';
-  $('sumReach').textContent = S.n ? 'Hedef açıya (' + e.target + '°) ulaşan: ' + S.reached + '/' + S.n : '';
+  $('sumReach').textContent = S.n ? (e.targetRel != null ? 'Yeterli harekete (≥' + e.targetRel + (e.unit || '°') + ') ulaşan: ' : 'Hedef açıya (' + e.target + '°) ulaşan: ') + S.reached + '/' + S.n : '';
+  if (holdT && holdT.res) { const R = holdT.res; $('sumN').textContent = Math.round(R.total) + ' sn'; $('sumPeak').textContent = R.best + ' sn'; $('sumAvg').textContent = 'en uzun kesintisiz · ' + R.breaks + ' kesinti'; $('sumReach').textContent = 'Hedef: ' + e.holdSec + ' sn kesintisiz' + (R.best >= e.holdSec ? ' ✓' : ''); }
   $('sumFat').textContent = S.fatigue.text; $('fatI').style.width = [20, 55, 90][S.fatigue.level] + '%'; $('fatI').style.background = ['#2fbf71', '#f0a020', '#e5484d'][S.fatigue.level];
   $('sumChartInfo').textContent = S.n ? 'nokta = tekrarın en uç anı' : '';
   for (const [a, b] of [['sRpe', 'rpe'], ['sBorg', 'borg'], ['sPain', 'pain'], ['sHrA', 'hrAvgIn'], ['sHrM', 'hrMaxIn'], ['sNote', 'note']]) $(a).value = $(b).value;
@@ -646,7 +806,7 @@ function processFrame(tNow, ts) {
   drawPose(lm, side, e);
   const fc = frameCheck(e, lm, side), adv = frameAdvice(fc, lm) || (mode === 'hazirlik' ? viewAdvice(e, lm, aspect) : '');
   $('frame').innerHTML = fc.map(x => '<span class="' + (x.ok ? 'ok' : 'no') + '">' + (x.ok ? '✓ ' : '✗ ') + x.ad + '</span>').join('');
-  const val = measure(e, lm, side, aspect);
+  const val = e.kind === 'hold' ? NaN : measure(e, lm, side, aspect);
   drawAngle(lm, side, e, val);
   handControl(lm);
   if (mode === 'hazirlik') {
@@ -655,6 +815,9 @@ function processFrame(tNow, ts) {
     composite(); return;
   }
   if (mode !== 'set' && mode !== 'file') { composite(); return; }
+  if (e.kind === 'hold') { holdFrame(e, lm, adv, tNow); composite(); return; }
+  // kadraj kapısı: gereken eklemler görünmüyorsa (telefona yürürken, kadrajdan çıkınca) sayma — 13.12 kaydındaki sahte 11. tekrar buradandı
+  if (mode === 'set' && adv) { const rt = tNow - setT0; stat('KADRAJ DIŞI · ' + mmss(rt)); $('cue').textContent = adv; say(adv, { key: 'adv', gap: 8 }); composite(); return; }
   const rep = counter.update(val, tNow);
   if (mode === 'set') { const rt = tNow - setT0; if (!series.length || rt - series[series.length - 1][0] >= 0.1) series.push([+rt.toFixed(2), Math.round(val)]); stat('SAYIYOR · ' + mmss(rt)); }
   $('pb').style.width = Math.min(100, counter.p * 100) + '%';
@@ -671,6 +834,15 @@ function processFrame(tNow, ts) {
   } else if (adv && mode === 'set') say(adv, { key: 'adv', gap: 8 });
   if (cue) $('cue').textContent = cue;
   composite();
+}
+function holdFrame(e, lm, adv, tNow) {
+  const held = !adv && e.held(lm), wasHeld = holdT.held, before = holdT.breaks; holdT.update(held, tNow); const rt = tNow - setT0;
+  if (!series.length || rt - series[series.length - 1][0] >= 0.2) series.push([+rt.toFixed(2), held ? 100 : 0]);
+  $('n').textContent = Math.floor(holdT.total); $('pb').style.width = Math.min(100, holdT.cur / e.holdSec * 100) + '%'; stat((held ? 'TUTUYOR · ' : 'BEKLİYOR · ') + mmss(rt));
+  if (held && !wasHeld) say('Tut', { key: 'hold', gap: 3 });
+  if (holdT.breaks > before) say('Sorun yok, destek al, tekrar dene.', { key: 'brk', gap: 5 });
+  if (holdT.cur >= e.holdSec && holdT.said !== holdT.breaks + 1) { holdT.said = holdT.breaks + 1; say('Süre tamam. Ayağını indir. Diğer ayakla devam et ya da dur de.', { urgent: true }); }
+  $('cue').textContent = adv || (held ? 'Tutuyorsun: ' + holdT.cur.toFixed(0) + ' / ' + e.holdSec + ' sn' : 'Bir ayağını birkaç cm kaldır (destek yanında olsun)');
 }
 function advise(m) { if (m !== lastAdvice) { lastAdvice = m; say(m, { key: 'adv', gap: 3 }); } else say(m, { key: 'adv', gap: 8 }); }
 
@@ -740,11 +912,13 @@ async function saveEntry() {
     nabiz_ort: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : ($('hrAvgIn').value || ''), nabiz_max: hrs.length ? Math.max(...hrs) : ($('hrMaxIn').value || ''), nabiz_kaynak: hrs.length ? 'canlı (Bluetooth)' : (($('hrAvgIn').value || $('hrMaxIn').value) ? 'saatten elle' : ''),
     tekrarlar: setReps.map(r => ({ n: r.n, sn: +(r.rel ?? 0).toFixed(1), derece: r.rangeDeg, hedef: r.reached, hizli: r.fast, sure: +(r.total || 0).toFixed(1) })), video_id: '',
     yorgunluk: lastSummary && setReps.length ? lastSummary.fatigue.text : '', aci_seri: series.filter((_, i) => i % 2 === 0) };
+  if (holdT && holdT.res) Object.assign(entry, { tur: 'süre', tutma_sn: holdT.res.total, en_uzun_sn: holdT.res.best, kesinti: holdT.res.breaks, tutmalar: holdT.res.segs });
+  if (e.kind === 'guided') { if (!guidedResult) { $('saveMsg').textContent = 'Önce "Sesli başlat" ile hareketi yap.'; return false; } Object.assign(entry, { tur: 'sesli rehber' }, guidedResult); entry.tekrar = guidedResult.tamamlanan_adim; }
   if (recBlob) { const id = 'rec-' + Date.now(); try { await idb('readwrite', (st) => st.put({ blob: recBlob, mime: recMime }, id), 'rec'); entry.video_id = id; } catch (er) { $('saveMsg').textContent = 'Video saklanamadı (yer yetersiz olabilir); set bilgisi kaydedildi.'; } }
   L.push(entry); localStorage.setItem(KEY, JSON.stringify(L)); render(); recBlob = null; $('hrAvgIn').value = ''; $('hrMaxIn').value = ''; hrSamples = []; setReps = []; counter.reset(); $('n').textContent = 0;
   if (!$('saveMsg').textContent.startsWith('Video saklanamadı')) $('saveMsg').textContent = 'Kaydedildi' + (entry.video_id ? ' (video ile).' : '.');
   if (Number($('pain').value) >= 4) { $('cue').textContent = 'Ağrı yüksek yazıldı: bir sonraki seti yapma, hekime/fizyoterapiste haber ver.'; say('Ağrı yüksek. Bir sonraki seti yapma, hekimine haber ver.'); }
-  series = []; lastSummary = null; return true;
+  series = []; lastSummary = null; guidedResult = null; if (holdT) holdT.res = null; return true;
 }
 $('save').onclick = () => saveEntry();
 // Oynatıcı: tekrarlara atla
@@ -767,13 +941,20 @@ $('pDel').onclick = async () => { const L = load(), r = L[playIdx]; if (!r || !c
   await idb('readwrite', (st) => st.delete(r.video_id), 'rec'); r.video_id = ''; localStorage.setItem(KEY, JSON.stringify(L)); $('pClose').click(); render(); };
 function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
 $('json').onclick = () => dl('egzersiz-kayit.json', JSON.stringify(load(), null, 1), 'application/json');
+$('imp').onclick = () => $('impFile').click();
+$('impFile').onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try { const inc = JSON.parse(await f.text()); if (!Array.isArray(inc)) throw new Error('liste değil');
+    const L = load(), have = new Set(L.map(r => r.tarih + '|' + r.hareket)); let add = 0;
+    migrateLog(inc); for (const r of inc) { if (!r || !r.tarih || !r.hareket || have.has(r.tarih + '|' + r.hareket)) continue; have.add(r.tarih + '|' + r.hareket); L.push(r); add++; }
+    localStorage.setItem(KEY, JSON.stringify(L)); render(); $('saveMsg').textContent = 'Yedekten ' + add + ' set eklendi (' + (inc.length - add) + ' zaten vardı ya da geçersiz). Videolar yedekte taşınmaz.';
+  } catch (er) { $('saveMsg').textContent = 'Yedek okunamadı: ' + er.message; } };
 $('csv').onclick = () => { const L = load(); if (!L.length) return; const k = Object.keys(L[L.length - 1]).filter(x => x !== 'tekrarlar');
   dl('egzersiz-kayit.csv', '﻿' + [k.join(';')].concat(L.map(r => k.map(x => String(r[x] ?? '').replace(/;/g, ',')).join(';'))).join('\n'), 'text/csv'); };
 $('clr').onclick = async () => { if (confirm('Tüm set kayıtları ve set videoları silinsin mi?')) { localStorage.removeItem(KEY); try { await idb('readwrite', (st) => st.clear(), 'rec'); } catch (e) {} render(); } };
 const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 if (IOS) { $('iosBar').hidden = STANDALONE; if (!navigator.bluetooth) { $('hrBtn').textContent = '❤ Nabız: Apple Watch (bilgi)'; $('hrBtn').onclick = () => { $('hrHelp').open = true; $('hrHelp').scrollIntoView({ block: 'center' }); }; } }
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist().catch(() => {}); }); } catch (e) {}
-render(); showDemo();
-window.__app = { get kicks() { return window.__kicks || 0; }, ensureModel, get reps() { return setReps; }, get mode() { return mode; }, beginSet, onIntent, onHR, handControl, setHand, get series() { return series; } };
+render(); showDemo(); animKick();
+window.__app = { drawDemo, runGuided, get holdT() { return holdT; }, get kicks() { return window.__kicks || 0; }, ensureModel, get reps() { return setReps; }, get mode() { return mode; }, beginSet, onIntent, onHR, handControl, setHand, get series() { return series; } };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script></body></html>

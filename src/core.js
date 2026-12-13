@@ -1,5 +1,5 @@
 // Çekirdek mantık: açı hesabı + uyarlanır tekrar sayacı + hareket tanımları (tarayıcıda ve Node'da çalışır)
-const LM = { sh: [11, 12], el: [13, 14], wr: [15, 16], hip: [23, 24], knee: [25, 26], ank: [27, 28], heel: [29, 30] };
+const LM = { sh: [11, 12], el: [13, 14], wr: [15, 16], hip: [23, 24], knee: [25, 26], ank: [27, 28], heel: [29, 30], toe: [31, 32] };
 
 function sideVis(lm, s) { return [LM.sh, LM.hip, LM.knee, LM.ank, LM.el].reduce((t, k) => t + (lm[k[s]]?.visibility ?? 0), 0); }
 function pickSide(lm) { return sideVis(lm, 0) >= sideVis(lm, 1) ? 0 : 1; }
@@ -47,7 +47,32 @@ const EXERCISES = {
     view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.sh[s]], l[LM.el[s]], a),
     cues: [['over', 100, 'Omuz hizasını geçme']] },
+  calf: { ad: 'Topuk kaldırma (destekli)', vertex: 'ank', need: ['knee','ank','toe'], steps: ['Bir sandalye ya da tezgâha tutun', 'Ayak parmak uçlarında yüksel', 'Üstte 1 sn bekle', 'Topukları yavaşça indir'],
+    links: [], view: 'yan', dir: 'up', targetRel: 12, minAmp: 8, minSec: 1.0,
+    metric: (l, s, a) => angle(l[LM.knee[s]], l[LM.ank[s]], l[LM.toe[s]], a), cues: [] },
+  hipext: { ad: 'Destekli kalça açma (geriye)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Sandalye arkasına iki elle tutun, dik dur', 'Bir bacağı dizi düz, geriye uzat', 'Beli çukurlaştırma, gövde dik kalsın', 'Yavaşça geri getir; diğer bacakla da yap'],
+    links: [], view: 'yan', dir: 'up', targetRel: 15, minAmp: 10, minSec: 1.0,
+    metric: (l, s, a) => Math.max(...[0, 1].map(k => thighBack(l, k, a))), cues: [] },
+  pullapart: { ad: 'Göğüs önü bant açma', vertex: null, need: ['sh','el','wr'], both: true, steps: ['Bandı iki elle göğüs hizasında önde tut', 'Kolları yana açarak bandı ger', 'Kürek kemiklerini sıkıştır, omuzları kaldırma', 'Yavaşça geri getir'],
+    links: [], view: 'ön', dir: 'up', targetRel: 90, minAmp: 50, minSec: 1.0, unit: '%',
+    metric: (l, s, a) => wristSpread(l, a), cues: [] },
+  birddog: { ad: 'Kuş-köpek (dizler üstünde)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Dört ayak: eller omuz, dizler kalça altında', 'Bir kolu öne, karşı bacağı geriye uzat', 'Gövdeyi döndürme, beli çukurlaştırma, nefes tutma', 'Yavaşça indir; diğer tarafla da yap'],
+    links: [], view: 'yan', dir: 'up', targetRel: 55, minAmp: 35, minSec: 1.2,
+    metric: (l, s, a) => Math.max(angle(l[LM.sh[0]], l[LM.hip[0]], l[LM.knee[0]], a), angle(l[LM.sh[1]], l[LM.hip[1]], l[LM.knee[1]], a)), cues: [] },
+  balance: { ad: 'Tek ayak denge (süre)', kind: 'hold', holdSec: 20, need: ['hip','knee','ank'], both: true, steps: ['Mutlaka bir sandalye/tezgâh yanında dur, gerekirse parmak ucuyla tutun', 'Bir ayağını yerden birkaç cm kaldır', 'Gözler önde, nefes rahat', 'Süre tamam deyince ayağı indir; diğer ayakla tekrarla'],
+    links: [], view: 'ön', held: (l) => Math.abs(l[27].y - l[28].y) > 0.035 && (l[27].visibility ?? 1) > 0.5 && (l[28].visibility ?? 1) > 0.5, cues: [] },
+  breath: { ad: 'Diyafram nefesi (sesli)', kind: 'guided', plan: { type: 'breath', cycles: 6, inSec: 4, outSec: 6 }, steps: ['Sırtüstü yat ya da dik otur, bir el göğüste bir el karında', 'Burundan 4 sn nefes al, karın yükselsin', 'Ağızdan 6 sn yavaşça ver', 'Nefesi zorlama, baş dönmesi olursa dur'], links: [], cues: [] },
+  stretch: { ad: 'Arka bacak germe (sesli)', kind: 'guided', plan: { type: 'stretch', sides: ['Sağ', 'Sol'], rounds: 2, holdSec: 20, restSec: 10 }, steps: ['Sırtüstü yat, bir bacağı bantla yukarı kaldır', 'Diz düz, hafif gerilme hissi yeterli; ağrı olmamalı', '20 sn tut, nefes rahat', 'Diğer bacakla tekrarla'], links: [], cues: [] },
 };
+function thighBack(l, k, a) {   // uyluğun dikeyden geriye açısı (gövdenin baktığı yönün tersine)
+  const h = l[LM.hip[k]], kn = l[LM.knee[k]], s = l[LM.sh[k]]; if (!h || !kn || !s) return 0;
+  const tx = (kn.x - h.x) * a, ty = kn.y - h.y, ang = Math.atan2(tx, ty) * 180 / Math.PI;      // + sağa
+  const face = Math.sign((l[0] ? l[0].x : s.x) - s.x) || 1;                                    // burun yönü = ön
+  return Math.max(0, -face * ang);
+}
+function wristSpread(l, a) {     // bilekler arası / omuz genişliği × 100
+  const sw = Math.abs(l[11].x - l[12].x) * a || 1e-6; return Math.abs(l[15].x - l[16].x) * a / sw * 100;
+}
 
 // Değer: tek taraf (kilitli) ya da iki taraf ortalaması
 function measure(ex, lm, side, aspect) {
@@ -71,9 +96,12 @@ class SideLock {
 class RepCounter {
   constructor(ex) { this.ex = ex; this.reset(); }
   reset() { this.reps = []; this.state = 'rest'; this.buf = []; this.win = []; this.ema = null; this.lo = Infinity; this.hi = -Infinity;
-    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; this.tRest = null; }
+    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; this.tRest = null; this.lastV = null; this.lastT = null; this.spikes = 0; }
   update(v, t) {
     if (!isFinite(v)) return null;
+    // sıçrama kapısı: fiziksel olarak imkânsız hız (>320 birim/sn) tek karelik hatadır, yok say (13.12 iPhone kaydı: 168→52→171)
+    if (this.lastV != null && this.lastT != null && t > this.lastT) { const sp = Math.abs(v - this.lastV) / (t - this.lastT); if (sp > 320 && Math.abs(v - this.lastV) > 35) { this.spikes = (this.spikes || 0) + 1; if (this.spikes < 3) return null; } }
+    this.spikes = 0; this.lastV = v; this.lastT = t;
     this.buf.push(v); if (this.buf.length > 3) this.buf.shift();
     const med = [...this.buf].sort((a, b) => a - b)[Math.floor(this.buf.length / 2)];   // tek kare sıçramalarını atar
     this.ema = this.ema == null ? med : this.ema * 0.6 + med * 0.4;
@@ -87,13 +115,13 @@ class RepCounter {
       // başlangıç duruşuna yakınken zamanı tut (tekrar süresi buradan ölçülür)
       const restEnd = up ? this.lo : this.hi;
       if (this.tRest == null || Math.abs(x - restEnd) <= this.ex.minAmp * 0.25) this.tRest = t;
-      if (this.p >= 0.7 && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; this.t0 = this.tRest; }
+      if (this.p >= (this.ex.activeP || 0.6) && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; this.t0 = this.tRest; }
     } else {
       if (up ? x > this.extreme : x < this.extreme) { this.extreme = x; this.tPeak = t; }
       if (this.p <= 0.3) {
         this.state = 'rest';
         const rangeDeg = Math.abs(this.extreme - (up ? this.lo : this.hi));
-        const reached = up ? this.extreme >= this.ex.target : this.extreme <= this.ex.target;
+        const reached = this.ex.targetRel != null ? rangeDeg >= this.ex.targetRel : (up ? this.extreme >= this.ex.target : this.extreme <= this.ex.target);
         const goUp = this.tPeak - this.t0, back = t - this.tPeak, total = t - this.t0;
         const rep = { n: this.reps.length + 1, t, tStart: this.t0, rangeDeg: Math.round(rangeDeg), extreme: Math.round(this.extreme), reached,
           up: goUp, down: back, total, fast: total < (this.ex.minRep || 2.0) * 0.6 };
@@ -105,7 +133,7 @@ class RepCounter {
 }
 
 // Kadraj kontrolü: hareket için gereken eklemler görünüyor ve kadrajın içinde mi?
-const JOINT_AD = { sh: 'Omuz', el: 'Dirsek', wr: 'Bilek', hip: 'Kalça', knee: 'Diz', ank: 'Ayak bileği' };
+const JOINT_AD = { sh: 'Omuz', el: 'Dirsek', wr: 'Bilek', hip: 'Kalça', knee: 'Diz', ank: 'Ayak bileği', toe: 'Ayak ucu' };
 function frameCheck(ex, lm, side) {
   const sides = ex.both ? [0, 1] : [side];
   return (ex.need || []).map((k) => {
@@ -122,6 +150,62 @@ function frameAdvice(checks, lm) {
   return 'Üst vücudun görünmüyor: telefonu biraz yukarı eğ ya da geri git';
 }
 
+// ---------- Örnek hareket animasyonları (kendi tasarımımız; telif yok, uygulamaya gömülü) ----------
+const SEGL = { thigh: 0.24, shin: 0.24, foot: 0.07, torso: 0.30, neck: 0.13, uarm: 0.16, farm: 0.15 };
+const dirv = (a) => [Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180)];   // 0 = yukarı, +90 = ileri (+x)
+function sideRig(g, anchor, at) {
+  const P = { hip: [0, 0] }, add = (from, len, a) => { const d = dirv(a); return [P[from][0] + len * d[0], P[from][1] + len * d[1]]; };
+  P.knee = add('hip', SEGL.thigh, g.thigh); P.ank = add('knee', SEGL.shin, g.shin); P.toe = add('ank', SEGL.foot, g.foot);
+  P.knee2 = add('hip', SEGL.thigh, g.thigh2 ?? g.thigh); P.ank2 = add('knee2', SEGL.shin, g.shin2 ?? g.shin); P.toe2 = add('ank2', SEGL.foot, g.foot2 ?? g.foot);
+  P.sh = add('hip', SEGL.torso, g.torso); P.head = add('sh', SEGL.neck, g.torso + (g.neck || 0));
+  P.el = add('sh', SEGL.uarm, g.uarm); P.wr = add('el', SEGL.farm, g.farm); P.el2 = add('sh', SEGL.uarm, g.uarm2 ?? g.uarm); P.wr2 = add('el2', SEGL.farm, g.farm2 ?? g.farm);
+  const dx = at[0] - P[anchor][0], dy = at[1] - P[anchor][1]; for (const k in P) P[k] = [P[k][0] + dx, P[k][1] + dy]; return P;
+}
+function frontRig(g) {
+  const P = {}, s = [-1, 1];
+  s.forEach((d, i) => { const k = i ? 'R' : 'L', lift = i === 0 ? (g.lift || 0) : 0;
+    P['hip' + k] = [d * 0.07, 0.48]; P['knee' + k] = [d * 0.075, 0.24 + 0.08 * lift]; P['ank' + k] = [d * 0.075, 0.0 + 0.12 * lift];
+    P['sh' + k] = [d * 0.11, 0.78];
+    if (g.mode === 'abd') { const a = (g.abd || 0) * Math.PI / 180; P['el' + k] = [d * (0.11 + 0.16 * Math.sin(a)), 0.78 - 0.16 * Math.cos(a)]; P['wr' + k] = [d * (0.11 + 0.31 * Math.sin(a)), 0.78 - 0.31 * Math.cos(a)]; }
+    else if (g.mode === 'apart') { const t = g.spread || 0; P['el' + k] = [d * (0.07 + 0.2 * t), 0.74]; P['wr' + k] = [d * (0.04 + 0.36 * t), 0.74]; }
+    else { P['el' + k] = [d * 0.14, 0.62]; P['wr' + k] = [d * 0.15, 0.47]; } });
+  P.head = [0, 0.9]; return P;
+}
+const DEMOS = {
+  squat: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'chair', tempo: [2, 0.4, 1.5, 0.8], lab: ['Otur · 2 sn', 'Kalk · nefes ver'],
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 90, farm: 90 }, B: { thigh: 105, shin: 205, foot: 90, torso: 40, uarm: 90, farm: 90 } },
+  hinge: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'stick', tempo: [2, 0.4, 1.6, 0.8], lab: ['Kalçayı geri it · 2 sn', 'Kalçayı sıkarak dikleş'],
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 180, farm: 180 }, B: { thigh: 165, shin: 190, foot: 90, torso: 58, uarm: 180, farm: 180 } },
+  bridge: { rig: 'side', anchor: 'ank', at: [0.25, 0.02], tempo: [1.8, 1.0, 1.8, 0.8], lab: ['Kalçayı kaldır · nefes ver', 'Yavaşça indir'],
+    A: { thigh: 45, shin: 160, foot: 90, torso: -95, uarm: 92, farm: 92 }, B: { thigh: 70, shin: 175, foot: 90, torso: -110, uarm: 95, farm: 95 } },
+  row: { rig: 'side', anchor: 'hip', at: [0, 0.03], prop: 'bandRow', tempo: [1.6, 0.6, 2, 0.6], lab: ['Dirsekleri geri çek', 'Yavaşça bırak'],
+    A: { thigh: 90, shin: 90, foot: 0, torso: -8, uarm: 100, farm: 95 }, B: { thigh: 90, shin: 90, foot: 0, torso: -8, uarm: 205, farm: 95 } },
+  press: { rig: 'side', anchor: 'toe', at: [0.12, 0], tempo: [1.6, 0.4, 2, 0.6], lab: ['Yukarı it · nefes ver', 'Yavaşça indir'],
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 165, farm: 15 }, B: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 8, farm: 4 } },
+  lateral: { rig: 'front', tempo: [1.6, 0.4, 2, 0.6], lab: ['Kolları omuz hizasına kaldır', 'Yavaşça indir'], A: { mode: 'abd', abd: 12 }, B: { mode: 'abd', abd: 85 } },
+  calf: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'chair', tempo: [1.2, 1.0, 1.8, 0.6], lab: ['Parmak ucunda yüksel', 'Topukları yavaşça indir'],
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 120, farm: 95 }, B: { thigh: 180, shin: 180, foot: 120, torso: 0, uarm: 120, farm: 95 } },
+  hipext: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'chair', tempo: [1.5, 0.6, 1.8, 0.6], lab: ['Bacağı geriye uzat', 'Yavaşça geri getir'],
+    A: { thigh: 180, shin: 180, foot: 90, thigh2: 180, shin2: 180, torso: 0, uarm: 125, farm: 95 }, B: { thigh: 180, shin: 180, foot: 90, thigh2: 203, shin2: 203, torso: 4, uarm: 125, farm: 95 } },
+  pullapart: { rig: 'front', prop: 'bandApart', tempo: [1.4, 0.5, 1.8, 0.6], lab: ['Bandı yana aç', 'Yavaşça geri getir'], A: { mode: 'apart', spread: 0 }, B: { mode: 'apart', spread: 1 } },
+  birddog: { rig: 'side', anchor: 'knee', at: [0, 0.03], tempo: [1.8, 1.2, 1.8, 0.8], lab: ['Kol öne, karşı bacak geriye', 'Yavaşça indir'],
+    A: { thigh: 180, shin: 270, foot: 270, torso: 82, uarm: 180, farm: 180, thigh2: 180, shin2: 270, foot2: 270 },
+    B: { thigh: 180, shin: 270, foot: 270, torso: 82, uarm: 180, farm: 180, uarm2: 90, farm2: 90, thigh2: 270, shin2: 270, foot2: 270 } },
+  balance: { rig: 'front', prop: 'chairFront', tempo: [1.0, 6, 1.0, 2], lab: ['Ayağı hafifçe kaldır · tut', 'İndir, dinlen'], A: { mode: 'down', lift: 0 }, B: { mode: 'down', lift: 1 } },
+  stretch: { rig: 'side', anchor: 'hip', at: [0, 0.05], prop: 'bandStretch', tempo: [3, 4, 2, 1], lab: ['Bacağı yukarı · hafif gerilme', 'Bırak, nefes'],
+    A: { thigh: 45, shin: 45, foot: 30, thigh2: 90, shin2: 90, foot2: 0, torso: -90, uarm: 50, farm: 35 }, B: { thigh: 25, shin: 25, foot: 10, thigh2: 90, shin2: 90, foot2: 0, torso: -90, uarm: 35, farm: 25 } },
+  breath: { rig: 'breath', tempo: [4, 0, 6, 0], lab: ['Burundan al · 4 sn', 'Ağızdan ver · 6 sn'] },
+};
+// t sn → {P, rig, k (0=başlangıç,1=bitiş), lab}
+function demoPose(key, t) {
+  const d = DEMOS[key]; if (!d) return null; const [a, h1, b, h0] = d.tempo, T = a + h1 + b + h0, x = ((t % T) + T) % T;
+  let k, lab; if (x < a) { k = x / a; lab = d.lab[0]; } else if (x < a + h1) { k = 1; lab = d.lab[0]; } else if (x < a + h1 + b) { k = 1 - (x - a - h1) / b; lab = d.lab[1]; } else { k = 0; lab = d.lab[1]; }
+  const e = k * k * (3 - 2 * k);
+  if (d.rig === 'breath') return { rig: 'breath', k: e, lab };
+  const g = {}; for (const key2 of new Set([...Object.keys(d.A), ...Object.keys(d.B)])) { const va = d.A[key2] ?? d.A[key2.replace('2', '')], vb = d.B[key2] ?? d.B[key2.replace('2', '')]; g[key2] = typeof va === 'number' ? va + (vb - va) * e : va; }
+  return { rig: d.rig, P: d.rig === 'side' ? sideRig(g, d.anchor, d.at) : frontRig(g), k: e, lab, prop: d.prop };
+}
+
 // Görünüm kontrolü: yan duruşta omuzlar üst üste biner (oran küçük), önden bakınca omuz genişliği gövde boyuna yakındır
 function viewRatio(lm, aspect = 1) {
   const sw = Math.abs(lm[11].x - lm[12].x) * aspect;
@@ -133,6 +217,20 @@ function viewAdvice(ex, lm, aspect = 1) {
   if (ex.view === 'yan' && r > 0.45) return 'Yan dön: telefon sağında ya da solunda olsun, omzun kameraya baksın';
   if (ex.view === 'ön' && r < 0.3) return 'Kameraya önden dön';
   return '';
+}
+
+// Süre tutma (denge): tutulan süre, en uzun kesintisiz, kesinti sayısı
+class HoldTimer {
+  constructor(ex) { this.ex = ex; this.reset(); }
+  reset() { this.total = 0; this.cur = 0; this.best = 0; this.breaks = 0; this.lastT = null; this.held = false; this.segs = []; }
+  update(held, t) {
+    const dt = this.lastT == null ? 0 : Math.min(0.5, Math.max(0, t - this.lastT)); this.lastT = t;
+    if (held) { this.total += dt; this.cur += dt; if (this.cur > this.best) this.best = this.cur; }
+    else if (this.held && this.cur >= 1) { this.breaks++; this.segs.push(+this.cur.toFixed(1)); this.cur = 0; }
+    else if (!held) this.cur = 0;
+    this.held = held; return this.total;
+  }
+  finish() { if (this.cur >= 1) this.segs.push(+this.cur.toFixed(1)); this.cur = 0; return { total: +this.total.toFixed(1), best: +this.best.toFixed(1), breaks: this.breaks, segs: this.segs }; }
 }
 
 // Set özeti: en uç açı, ortalama hareket, hedefe ulaşan, tekrar süreleri, yorgunluk
@@ -189,9 +287,9 @@ function migrateLog(list) {
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
   if (/tek bacak/.test(n)) return null;
-  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/]];
+  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/]];
   for (const [k, re] of rules) if (re.test(n)) return k;
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };

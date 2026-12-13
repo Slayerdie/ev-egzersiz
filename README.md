@@ -62,3 +62,10 @@ Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve 
 
 ## Geliştirme
 `python3 build.py` (src → index.html), `node test/test.js`.
+
+## Sürüm egz-v10 (13.12.2026)
+- **Gömülü örnek animasyonlar:** 13 hareketin hepsi için kendi çizdiğimiz parlayan figür (telif yok). Uygulamanın içinde olduğu için silinmez; kullanıcı videosu isteğe bağlı.
+- **Yeni hareketler:** topuk kaldırma, destekli kalça açma, göğüs önü bant açma, kuş-köpek (tekrar sayımlı); tek ayak denge (süre tutma: toplam, en uzun, kesinti); diyafram nefesi ve arka bacak germe (kamerasız sesli rehber).
+- **Sayım düzeltmeleri (13.12 iPhone kaydına göre):** etkin eşik %70 → %60 (kaçan 2 sığ tekrar artık sayılıyor), tek karelik açı sıçramaları yok sayılıyor, gereken eklemler kadrajda değilken sayılmıyor (telefona yürürken sahte tekrar). Gerçek açı serisiyle tekrar oynatma: 12 iniş → 12 sayım.
+- **Yedek yükle (JSON):** Safari'de kalan kayıtları ana ekran uygulamasına aktarmak için; aynı tarih+hareket tekrar eklenmez.
+- Test kanıtı: birim testleri (geometri: her karede uzuv boyu sabit, destek noktası sabit, zemin altına inmiyor), Chromium uçtan uca: köprü kamera akışı, iPhone akışı, denge akışı, sesli rehber + kayıt, yedek yükleme; sayfa hatası yok.
