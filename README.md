@@ -54,6 +54,9 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 
 - Tam ekran + özet + el kontrolü (13.12.2026, Chromium sahte kamera, 390×844): el ile Başla → 5 tekrar → 'dur' → özet (31 sn, uç 179°, ort. 55°, yorgunluk dengeli, video) → el ile 'Kaydet · sonraki set' → kayıt (5 tekrar, RPE 4, yorgunluk, açı serisi, video) → SET 2 hazırlığı → Vazgeç; sayfa hatası yok. El kontrolü testte sahte el pozuyla yapıldı.
 
+- Donma dayanıklılığı (Emre'nin iPhone'unda set başında ekran dondu, 13.12): döngüde hata yakalama (hata ekranda yazar, döngü kırılmaz), görüntü durursa bekçi yeniden oynatır, kayıt konuşmadan 0,6 sn sonra başlar, iPhone'da kayıt 10 kare/sn ve 600 kbps. Test: set sırasında görüntü durduruldu + bir karede hata fırlatıldı → hata yazısı göründü, bekçi 1 kez tetiklendi, sayım sürdü (0:24, 3 tekrar).
+- Yan duruş kontrolü: yan görünüm isteyen harekette önden durulursa hazırlıkta 'Yan dön' (birim testi).
+
 ## Doğrulanmayanlar
 Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve konuşma, Bluetooth nabız (gerçek saatle), telefonda video kaydı boyutu, iOS Safari/WebKit motorunda kamera, konuşma, sesli komut ve video kaydı, hareket başına eşiklerin kullanıcının kendi videolarıyla ayarı.
 

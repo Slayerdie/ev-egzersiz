@@ -273,6 +273,19 @@ function frameAdvice(checks, lm) {
   return 'Üst vücudun görünmüyor: telefonu biraz yukarı eğ ya da geri git';
 }
 
+// Görünüm kontrolü: yan duruşta omuzlar üst üste biner (oran küçük), önden bakınca omuz genişliği gövde boyuna yakındır
+function viewRatio(lm, aspect = 1) {
+  const sw = Math.abs(lm[11].x - lm[12].x) * aspect;
+  const mx = (lm[11].x + lm[12].x) / 2, my = (lm[11].y + lm[12].y) / 2, hx = (lm[23].x + lm[24].x) / 2, hy = (lm[23].y + lm[24].y) / 2;
+  const tl = Math.hypot((mx - hx) * aspect, my - hy); return tl > 0 ? sw / tl : 0;
+}
+function viewAdvice(ex, lm, aspect = 1) {
+  const r = viewRatio(lm, aspect);
+  if (ex.view === 'yan' && r > 0.45) return 'Yan dön: telefon sağında ya da solunda olsun, omzun kameraya baksın';
+  if (ex.view === 'ön' && r < 0.3) return 'Kameraya önden dön';
+  return '';
+}
+
 // Set özeti: en uç açı, ortalama hareket, hedefe ulaşan, tekrar süreleri, yorgunluk
 function summarizeSet(ex, reps) {
   const n = reps.length, up = ex.dir === 'up';
@@ -332,7 +345,7 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
 
 </script>
 <script type="module">
@@ -340,6 +353,7 @@ import { FilesetResolver, PoseLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 const $ = (i) => document.getElementById(i);
 const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const v = $('v'), cv = $('c'), ctx = cv.getContext('2d');
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let facing = 'user', frames = 0, fpsT = performance.now(), landmarker = null, counter = null, lock = new SideLock(), running = false, setReps = [], lastT = -1, stream = null;
 let mode = 'idle';            // idle | hazirlik | set | file
 let gate = new ReadyGate(2), lastAdvice = '', readyAsked = false, autoTimer = null;
@@ -433,7 +447,7 @@ function stop() { running = false; stopRec(); if (stream) { stream.getTracks().f
 $('cam').onclick = async () => {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('status').innerHTML = '<small>Bu tarayıcı kameraya izin vermiyor. Uygulamayı https adresinden (slayerdie.github.io/ev-egzersiz) Chrome ile aç.</small>'; return; }
   try { say('Kamera açılıyor.', { urgent: true }); await ensureModel(); stop(); v.removeAttribute('src'); v.srcObject = null;
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: 9 / 16 } }, audio: false });
     v.srcObject = stream; await v.play(); setupZoom(); focusStage(); startPrep(); } catch (e) { $('status').innerHTML = '<small>Hata: ' + esc(e.message) + '</small>'; } };
 function startPrep() {
   document.body.classList.add('session'); $('stage').classList.toggle('mirror', facing === 'user'); $('sLbl').textContent = 'SET ' + setNo() + ' · ' + EXERCISES[$('ex').value].ad.toUpperCase();
@@ -454,7 +468,7 @@ async function beginSet() {
   if (mode !== 'hazirlik') return; clearTimeout(autoTimer); $('go').hidden = true;
   mode = 'countdown'; say('Üç, iki, bir, başla.', { urgent: true }); await countdown(3);
   counter.reset(); lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
-  $('cue').textContent = 'Başla. Bitince "dur" de ya da Seti bitir.'; startRec(); cmdSync();
+  $('cue').textContent = 'Başla. Bitince "dur" de ya da Seti bitir.'; lastFrameAt = performance.now(); setTimeout(() => { if (mode === 'set') { startRec(); if (v.paused) v.play().catch(() => {}); } }, 600); cmdSync();
 }
 $('go').onclick = () => { if (mode === 'hazirlik') beginSet(); };
 function finishSet(note) {
@@ -500,12 +514,24 @@ async function analyzeFile() {
 
 // ---------- Kare işleme ----------
 const LINES = [[11,13],[13,15],[12,14],[14,16],[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+let lastFrameAt = 0, loopErr = 0;
 function loop() {
   if (!running) return;
   const tNow = v.currentTime;
-  if (v.readyState >= 2 && tNow !== lastT) { lastT = tNow; processFrame(performance.now() / 1000, performance.now()); }
-  (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(loop) : requestAnimationFrame(loop));
+  if (v.readyState >= 2 && tNow !== lastT) {
+    lastT = tNow; lastFrameAt = performance.now();
+    try { processFrame(performance.now() / 1000, performance.now()); }
+    catch (err) { loopErr++; $('ovc').textContent = $('cue').textContent = 'Hata (' + loopErr + '): ' + (err && err.message || err); console.error(err); if (/rec|Media|captureStream/i.test(String(err && err.stack))) { try { mr && mr.stop(); } catch (e) {} mr = null; } }
+  }
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(loop); else requestAnimationFrame(loop);
 }
+// Bekçi: iPhone ses/kayıt başlarken kamera görüntüsünü duraklatabilir; görüntü 1,5 sn durursa yeniden oynat ve döngüyü yeniden kur
+setInterval(() => {
+  if (!running || !v.srcObject) return;
+  if (v.paused) v.play().catch(() => {});
+  if (performance.now() - lastFrameAt > 1500) { lastFrameAt = performance.now(); v.play().catch(() => {}); requestAnimationFrame(loop); window.__kicks = (window.__kicks || 0) + 1; }
+}, 700);
+v.addEventListener('pause', () => { if (running && v.srcObject) setTimeout(() => v.play().catch(() => {}), 50); });
 // ---------- Görünüm: iskelet, gövde, açı rozeti ----------
 const mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 function stat(t) { $('sStat').textContent = t; }
@@ -618,7 +644,7 @@ function processFrame(tNow, ts) {
   }
   const aspect = v.videoWidth / v.videoHeight, side = lock.update(lm);
   drawPose(lm, side, e);
-  const fc = frameCheck(e, lm, side), adv = frameAdvice(fc, lm);
+  const fc = frameCheck(e, lm, side), adv = frameAdvice(fc, lm) || (mode === 'hazirlik' ? viewAdvice(e, lm, aspect) : '');
   $('frame').innerHTML = fc.map(x => '<span class="' + (x.ok ? 'ok' : 'no') + '">' + (x.ok ? '✓ ' : '✗ ') + x.ad + '</span>').join('');
   const val = measure(e, lm, side, aspect);
   drawAngle(lm, side, e, val);
@@ -665,8 +691,8 @@ function startRec() {
     const sc = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); recCanvas = document.createElement('canvas');
     recCanvas.width = Math.round(v.videoWidth * sc / 2) * 2; recCanvas.height = Math.round(v.videoHeight * sc / 2) * 2; recCtx = recCanvas.getContext('2d');
     recMime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m)) || '';
-    const st = recCanvas.captureStream(15); chunks = [];
-    mr = new MediaRecorder(st, recMime ? { mimeType: recMime, videoBitsPerSecond: 900000 } : { videoBitsPerSecond: 900000 });
+    const st = recCanvas.captureStream(IOS ? 10 : 15); chunks = [];
+    const br = IOS ? 600000 : 900000; mr = new MediaRecorder(st, recMime ? { mimeType: recMime, videoBitsPerSecond: br } : { videoBitsPerSecond: br });
     mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     mr.onstop = () => { recBlob = chunks.length ? new Blob(chunks, { type: recMime || 'video/webm' }) : null; window.__recSize = recBlob ? recBlob.size : 0; $('saveMsg').textContent = recBlob ? 'Set videosu hazır (' + (recBlob.size / 1e6).toFixed(1) + ' MB); "Seti kaydet" ile saklanır.' : ''; if ($('sum').classList.contains('on')) attachSumVideo(); };
     mr.start(1000); composite();
@@ -744,11 +770,10 @@ $('json').onclick = () => dl('egzersiz-kayit.json', JSON.stringify(load(), null,
 $('csv').onclick = () => { const L = load(); if (!L.length) return; const k = Object.keys(L[L.length - 1]).filter(x => x !== 'tekrarlar');
   dl('egzersiz-kayit.csv', '﻿' + [k.join(';')].concat(L.map(r => k.map(x => String(r[x] ?? '').replace(/;/g, ',')).join(';'))).join('\n'), 'text/csv'); };
 $('clr').onclick = async () => { if (confirm('Tüm set kayıtları ve set videoları silinsin mi?')) { localStorage.removeItem(KEY); try { await idb('readwrite', (st) => st.clear(), 'rec'); } catch (e) {} render(); } };
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 if (IOS) { $('iosBar').hidden = STANDALONE; if (!navigator.bluetooth) { $('hrBtn').textContent = '❤ Nabız: Apple Watch (bilgi)'; $('hrBtn').onclick = () => { $('hrHelp').open = true; $('hrHelp').scrollIntoView({ block: 'center' }); }; } }
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist().catch(() => {}); }); } catch (e) {}
 render(); showDemo();
-window.__app = { ensureModel, get reps() { return setReps; }, get mode() { return mode; }, beginSet, onIntent, onHR, handControl, setHand, get series() { return series; } };
+window.__app = { get kicks() { return window.__kicks || 0; }, ensureModel, get reps() { return setReps; }, get mode() { return mode; }, beginSet, onIntent, onHR, handControl, setHand, get series() { return series; } };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script></body></html>

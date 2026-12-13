@@ -122,6 +122,19 @@ function frameAdvice(checks, lm) {
   return 'Üst vücudun görünmüyor: telefonu biraz yukarı eğ ya da geri git';
 }
 
+// Görünüm kontrolü: yan duruşta omuzlar üst üste biner (oran küçük), önden bakınca omuz genişliği gövde boyuna yakındır
+function viewRatio(lm, aspect = 1) {
+  const sw = Math.abs(lm[11].x - lm[12].x) * aspect;
+  const mx = (lm[11].x + lm[12].x) / 2, my = (lm[11].y + lm[12].y) / 2, hx = (lm[23].x + lm[24].x) / 2, hy = (lm[23].y + lm[24].y) / 2;
+  const tl = Math.hypot((mx - hx) * aspect, my - hy); return tl > 0 ? sw / tl : 0;
+}
+function viewAdvice(ex, lm, aspect = 1) {
+  const r = viewRatio(lm, aspect);
+  if (ex.view === 'yan' && r > 0.45) return 'Yan dön: telefon sağında ya da solunda olsun, omzun kameraya baksın';
+  if (ex.view === 'ön' && r < 0.3) return 'Kameraya önden dön';
+  return '';
+}
+
 // Set özeti: en uç açı, ortalama hareket, hedefe ulaşan, tekrar süreleri, yorgunluk
 function summarizeSet(ex, reps) {
   const n = reps.length, up = ex.dir === 'up';
@@ -181,4 +194,4 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };

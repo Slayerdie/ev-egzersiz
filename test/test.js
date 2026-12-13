@@ -57,7 +57,12 @@ const g = new ReadyGate(2); assert(!g.update(true, 0)); assert(!g.update(true, 1
 assert.strictEqual(voiceIntent('Başla'), 'start'); assert.strictEqual(voiceIntent('tamam hazırım'), 'start'); assert.strictEqual(voiceIntent('dur'), 'stop'); assert.strictEqual(voiceIntent('bitir lütfen'), 'stop'); assert.strictEqual(voiceIntent('merhaba'), null);
 // nabız: 8 bit ve 16 bit biçim
 assert.strictEqual(parseHR([0x00, 72]), 72); assert.strictEqual(parseHR([0x01, 0x2c, 0x01]), 300); assert.strictEqual(parseHR([]), null);
-const { migrateLog, summarizeSet } = require('../src/core.js');
+const { migrateLog, summarizeSet, viewAdvice } = require('../src/core.js');
+const pose = (lx, rx) => { const a = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 })); a[11] = { x: lx, y: 0.3 }; a[12] = { x: rx, y: 0.3 }; a[23] = { x: lx + 0.01, y: 0.55 }; a[24] = { x: rx - 0.01, y: 0.55 }; return a; };
+assert(viewAdvice(EXERCISES.squat, pose(0.42, 0.58)).startsWith('Yan dön'), 'önden duruş yakalanmalı');   // Emre 13.12: önden durdu
+assert.strictEqual(viewAdvice(EXERCISES.squat, pose(0.49, 0.51)), '');
+assert.strictEqual(viewAdvice(EXERCISES.lateral, pose(0.42, 0.58)), '');
+assert(viewAdvice(EXERCISES.lateral, pose(0.49, 0.51)).startsWith('Kameraya önden'));
 const mk2 = (n, dur, rng) => Array.from({ length: n }, (_, i) => ({ extreme: 170 - rng[i], rangeDeg: rng[i], reached: rng[i] >= 60, total: dur[i] }));
 let S1 = summarizeSet(EXERCISES.squat, mk2(6, [3, 3, 3.1, 3, 3.2, 3], [62, 63, 61, 62, 60, 62]));
 assert.strictEqual(S1.n, 6); assert.strictEqual(S1.peak, 107); assert.strictEqual(S1.fatigue.level, 0); assert.strictEqual(S1.reached, 6);
