@@ -92,3 +92,7 @@ Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve 
 - Kullanıcının gönderdiği pilates referans videolarından 3 yeni hareket (toplam 28): sandalyeye dokun-kalk (diz üstü bant, eller göğüs önünde, öne eğilme denetimi), sırtüstü bantla diz açma (uyluk sabit), sırtüstü bantlı bisiklet. Referanslardaki köpük rulo üzerinde yatma eklenmedi (mat üzerinde yapılır).
 - Squat animasyonunda eller göğüs önünde birleşik; ayakta diz bükmede mini bant seçeneği.
 
+## Sürüm egz-v15 (13.12.2026)
+- **Seans içi örnek penceresi:** kamera açılınca köşede küçük örnek; o hareket için telefona eklenmiş video varsa video, yoksa gömülü animasyon. ✕ ile gizlenir; Ayarlar → "Seansta örnek göster". Dikey ve yatayda diğer öğelerle çakışmaz.
+- **Toplu örnek video yükleme:** dosya adı hareket anahtarıyla başlarsa ("hamcurl - Ayakta diz bukme.mp4") doğru harekete eşleşir. Videolar depoya konmaz; yalnız kullanıcının telefonunda (IndexedDB) saklanır.
+

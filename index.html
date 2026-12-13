@@ -47,6 +47,12 @@ body.session #rail>#go{font-size:24px;padding:14px 40px}
   body.session #hr{right:calc(clamp(240px,34vw,400px) + 14px)}
   body.session #rail>#ovn{font-size:clamp(56px,22vh,120px)}
 }
+#pip{display:none}
+body.session #pip:not([hidden]){display:block;position:absolute;top:calc(env(safe-area-inset-top) + 118px);right:10px;width:min(30vw,170px);background:#0b1118;border:1px solid #2b8cff66;border-radius:12px;overflow:hidden;z-index:5;box-shadow:0 4px 18px #0009}
+body.session #pip video,body.session #pip canvas{width:100%!important;height:auto!important;max-height:none!important;position:static!important;transform:none!important;object-fit:cover}
+body.session #pip canvas{aspect-ratio:3/4}
+#pipX{position:absolute;top:4px;right:4px;width:30px;height:30px;padding:0;font-size:14px;min-height:0}
+@media (orientation:landscape){ body.session #pip:not([hidden]){top:68px;right:calc(clamp(240px,34vw,400px) + 10px);width:min(17vw,150px)} body.session #pip video{max-height:calc(100vh - 90px)!important;object-fit:contain} }
 #demoBox summary{cursor:pointer;padding:2px 0 6px}#steps{margin:0 0 8px;padding-left:20px;line-height:1.45}
 #demo{width:100%;max-height:60vh;border-radius:10px;background:#000;margin:6px 0}
 #links a{color:#4cc9f0;display:block;margin:4px 0}
@@ -119,6 +125,7 @@ body.session #phase{display:none!important}
  <details id="hrHelp"><summary><small>Apple Watch ile nasıl?</small></summary><small><b>iPhone'da:</b> tarayıcılar Bluetooth nabız okuyamaz. Saatte <b>Antrenman → Fonksiyonel Kuvvet</b> başlat; nabzı bilekten izle. Uyarı için saatte antrenmanın yanındaki <b>⋯ → hedef → düzenle → Uyarılar → Nabız</b> ile bölge seç (bölgeyi hekiminin verdiği sınıra göre ayarla). Set bitince saatteki ortalama/en yüksek nabzı aşağıdaki "Nabız ort./maks." alanlarına yaz. <b>Android'de:</b> iPhone + saatte HeartCast/HR Broadcast açıp bu uygulamada "Saat / nabız bağla" ile canlı okunabilir.</small></details>
  <label>Ses hızı <select id="optRate"><option value="0.8">Yavaş</option><option value="0.92" selected>Normal</option><option value="1.05">Hızlı</option></select></label>
  <button id="voiceTest" type="button">🔊 Sesi dene</button>
+ <label><input type="checkbox" id="optPip" checked> Seansta örnek göster</label>
  <details id="voiceHelp"><summary><small id="voiceName">Ses: –</small></summary><small>Ses anlaşılmıyorsa iPhone'da <b>Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler → Türkçe</b> bölümünden <b>Yelda (Gelişmiş)</b> sesini indir; uygulama en iyi Türkçe sesi kendisi seçer. Telefonun sessiz anahtarı kapalı, ses düzeyi açık olsun.</small></details>
  <label>Nabız üst sınırı <input id="hrMax" type="number" min="60" max="220" placeholder="hekimin verdiği" style="width:120px"></label>
 </div>
@@ -129,15 +136,15 @@ body.session #phase{display:none!important}
  <div id="animWrap"><canvas id="anim"></canvas><div id="animLbl"></div></div><ol id="steps"></ol>
  <video id="demo" controls loop muted playsinline hidden></video>
  <div class="row"><button id="addDemo" type="button">Kendi videonu ekle (isteğe bağlı)</button><button id="delDemo" type="button" class="d" hidden>Örneği kaldır</button><input id="demoFile" type="file" accept="video/*" multiple hidden></div>
- <small id="demoMsg">Yukarıdaki animasyon uygulamanın içinde gömülü, hiç silinmez. Kendi eklediğin videolar yalnız bu telefonda saklanır; Safari ile ana ekran simgesi ayrı depolama kullanır.</small>
+ <small id="demoMsg">Animasyon uygulamaya gömülü, silinmez. Örnek video paketini Dosyalar'a kaydedip buradan hepsini birden seçebilirsin; adından harekete eşleşir. Videolar yalnız bu telefonda (ana ekran uygulamasında) saklanır.</small>
  <div id="links"></div></details>
 <div id="frame"></div>
-<div class="stage" id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="sTop"><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button id="sFin" class="glass air" type="button">■ Seti bitir</button><span class="pill" id="sLbl">SET 1</span></div><div style="display:flex;gap:6px"><button id="sHand" class="glass ghost" type="button">✋ El</button><button id="sClose" class="glass ghost air" type="button">✕</button></div></div><div id="count" hidden></div><div id="hr" hidden></div><div id="phase" hidden></div><div id="rail"><div id="said" hidden></div><div id="ovc"></div><button id="go" class="air" type="button" hidden>Başla</button><span class="pill" id="sStat">HAZIRLIK</span><div id="ovn">0</div></div></div>
+<div class="stage" id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="sTop"><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button id="sFin" class="glass air" type="button">■ Seti bitir</button><span class="pill" id="sLbl">SET 1</span></div><div style="display:flex;gap:6px"><button id="sHand" class="glass ghost" type="button">✋ El</button><button id="sClose" class="glass ghost air" type="button">✕</button></div></div><div id="pip" hidden><video id="pipV" muted loop playsinline></video><canvas id="pipC"></canvas><button id="pipX" class="glass ghost" type="button" aria-label="Örneği gizle">✕</button></div><div id="count" hidden></div><div id="hr" hidden></div><div id="phase" hidden></div><div id="rail"><div id="said" hidden></div><div id="ovc"></div><button id="go" class="air" type="button" hidden>Başla</button><span class="pill" id="sStat">HAZIRLIK</span><div id="ovn">0</div></div></div>
 <div class="hud"><div><div class="big" id="n">0</div><small>tekrar</small></div>
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
 <div id="status"><small>Model henüz yüklenmedi.</small></div>
-<small id="diag"></small> <small style="opacity:.6">· Sürüm v14 (pilates referans hareketleri)</small>
+<small id="diag"></small> <small style="opacity:.6">· Sürüm v15 (örnek videolar seans içinde)</small>
 <h3>Geçmiş setler</h3>
 <details id="manual"><summary>Elle set ekle (kamera olmadan)</summary>
 <div class="f">
@@ -593,6 +600,8 @@ function migrateLog(list) {
 // Örnek video dosya adından hareketi bul (ör. '04 Kuvvet A - Bantli squat.mp4' -> squat)
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
+  // örnek video paketi: dosya adı hareket anahtarıyla başlar ("hamcurl - Ayakta diz bukme.mp4")
+  const km = n.match(/^\s*([a-z0-9]+)\s*[-_ ]/); if (km && typeof EXERCISES !== 'undefined' && EXERCISES[km[1]]) return km[1];
   if (/tek bacak/.test(n)) return null;
   const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['bicycle', /bicycle|bisiklet/]];
   for (const [k, re] of rules) if (re.test(n)) return k;
@@ -612,6 +621,7 @@ let facing = 'user', frames = 0, fpsT = performance.now(), landmarker = null, co
 let mode = 'idle';            // idle | hazirlik | set | file
 let gate = new ReadyGate(2), lastAdvice = '', readyAsked = false, autoTimer = null;
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('egz_prefs') || '{}'); } catch (e) { return {}; } })();
+if (prefs.pip === false) $('optPip').checked = false; $('optPip').onchange = () => { prefs.pip = $('optPip').checked; savePrefs(); };
 if (prefs.optRate) $('optRate').value = prefs.optRate; $('optRate').onchange = () => { prefs.optRate = $('optRate').value; savePrefs(); };
 for (const k of ['optVoice', 'optCmd', 'optRec']) { if (k in prefs) $(k).checked = prefs[k]; $(k).onchange = () => { prefs[k] = $(k).checked; savePrefs(); if (k === 'optCmd') cmdSync(); }; }
 if (prefs.hrMax) $('hrMax').value = prefs.hrMax;
@@ -624,7 +634,13 @@ function savePrefs() { try { localStorage.setItem('egz_prefs', JSON.stringify(pr
   for (const [gk, gl] of GR) { const og = document.createElement('optgroup'); og.label = gl;
     for (const [k, e] of Object.entries(EXERCISES)) { const grp = e.grp || (KDZ0.includes(k) ? 'kdz' : DEN0.includes(k) ? 'den' : 'ust'); if (grp === gk) og.appendChild(new Option(e.ad, k)); }
     $('ex').appendChild(og); } }
-let personC = null, formErrN = 0;
+let personC = null, formErrN = 0, pipOn = false;
+function pipShow(on) {
+  on = on && prefs.pip !== false; $('pip').hidden = !on; pipOn = on; const hasV = !!$('pipV').getAttribute('src');
+  $('pipV').hidden = !hasV; $('pipC').hidden = hasV;
+  if (on && hasV) $('pipV').play().catch(() => {}); else { try { $('pipV').pause(); } catch (e) {} }
+  if (on && !hasV) { const step = () => { if (!pipOn) return; drawDemo($('pipC'), $('ex').value, performance.now() / 1000); requestAnimationFrame(step); }; requestAnimationFrame(step); }
+}
 let vm = new ViewMeter(9), viewStat = { yan: 0, 'ön': 0 }, goWarnAt = 0;
 let holdT = null, guidedStop = false, guidedResult = null;
 function setEx() { const e = EXERCISES[$('ex').value], kind = e.kind || 'reps'; counter = kind === 'reps' ? new RepCounter(e) : { reset() {}, p: 0 }; holdT = kind === 'hold' ? new HoldTimer(e) : null; guidedResult = null;
@@ -689,8 +705,8 @@ async function showDemo() {
   $('links').innerHTML = (e.links || []).map(([t, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">▶ ' + esc(t) + '</a>').join('');
   let blob = null; try { blob = await idb('readonly', (st) => st.get(k)); } catch (er) {}
   if (demoUrl) { URL.revokeObjectURL(demoUrl); demoUrl = null; }
-  if (blob) { demoUrl = URL.createObjectURL(blob); $('demo').src = demoUrl; $('demo').hidden = false; $('delDemo').hidden = false; $('demo').play().catch(() => {}); }
-  else { $('demo').removeAttribute('src'); $('demo').hidden = true; $('delDemo').hidden = true; }
+  if (blob) { demoUrl = URL.createObjectURL(blob); $('demo').src = demoUrl; $('pipV').src = demoUrl; $('demo').hidden = false; $('delDemo').hidden = false; $('demo').play().catch(() => {}); }
+  else { $('demo').removeAttribute('src'); $('demo').hidden = true; $('delDemo').hidden = true; $('pipV').removeAttribute('src'); }
 }
 $('addDemo').onclick = () => $('demoFile').click();
 $('demoFile').onchange = async (ev) => {
@@ -767,6 +783,7 @@ async function runGuided() {
   say(full ? 'Tamamlandı. Kaydetmeyi unutma.' : 'Durdurdum.', { urgent: true }); $('save').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 $('guide').onclick = runGuided;
+$('pipX').onclick = () => { prefs.pip = false; $('optPip').checked = false; savePrefs(); pipShow(false); };
 $('voiceTest').onclick = () => { pickVoice(); say('Merhaba Emre. Yan dön. Omzun telefona baksın. Bir, iki, üç.', { urgent: true }); };
 
 // ---------- Model ----------
@@ -793,7 +810,7 @@ function startPrep() {
   cv.width = v.videoWidth; cv.height = v.videoHeight; vm.reset(); personC = null; mode = 'hazirlik'; gate = new ReadyGate(2); lastAdvice = ''; readyAsked = false;
   counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0; $('go').hidden = false; phase('Hazırlık: pozisyon al');
   $('cue').textContent = 'Pozisyon al. Gereken eklemler yeşil olunca başlayabiliriz.';
-  { const e0 = EXERCISES[$('ex').value]; say(e0.view === 'yan' ? 'Telefona yan dur. Tüm vücudun görünsün.' : e0.view === 'ön' ? 'Telefona önden dur. Tüm vücudun görünsün.' : 'Pozisyon al.', { urgent: true }); } running = true; lastT = -1; cmdSync(); requestAnimationFrame(loop);
+  { const e0 = EXERCISES[$('ex').value]; say(e0.view === 'yan' ? 'Telefona yan dur. Tüm vücudun görünsün.' : e0.view === 'ön' ? 'Telefona önden dur. Tüm vücudun görünsün.' : 'Pozisyon al.', { urgent: true }); } pipShow(true); running = true; lastT = -1; cmdSync(); requestAnimationFrame(loop);
 }
 function onReady() {
   if (readyAsked) return; readyAsked = true; phase('Pozisyon tamam'); stat('POZİSYON TAMAM · "başla" de');
@@ -971,7 +988,7 @@ function closeSum() { $('sum').classList.remove('on'); try { $('sumVid').pause()
 $('sumNext').onclick = async () => { if (!(await sumSave())) return; closeSum(); if (Number($('pain').value) >= 4) { endSession(); return; } say('Kaydedildi. Sonraki set için pozisyon al.'); startPrep(); };
 $('sumDone').onclick = async () => { if (!(await sumSave())) return; closeSum(); endSession(); say('Kaydedildi. Antrenman bitti.'); };
 $('sumDrop').onclick = () => { recBlob = null; setReps = []; series = []; closeSum(); endSession(); };
-function endSession() { stop(); document.body.classList.remove('session'); $('aircur').style.display = 'none'; window.scrollTo(0, 0); }
+function endSession() { pipShow(false); stop(); document.body.classList.remove('session'); $('aircur').style.display = 'none'; window.scrollTo(0, 0); }
 $('sFin').onclick = () => { if (mode === 'set') finishSet(); else if (mode === 'hazirlik' || mode === 'countdown') endSession(); };
 $('sClose').onclick = () => { closeSum(); endSession(); };
 

@@ -411,6 +411,8 @@ function migrateLog(list) {
 // Örnek video dosya adından hareketi bul (ör. '04 Kuvvet A - Bantli squat.mp4' -> squat)
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
+  // örnek video paketi: dosya adı hareket anahtarıyla başlar ("hamcurl - Ayakta diz bukme.mp4")
+  const km = n.match(/^\s*([a-z0-9]+)\s*[-_ ]/); if (km && typeof EXERCISES !== 'undefined' && EXERCISES[km[1]]) return km[1];
   if (/tek bacak/.test(n)) return null;
   const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['bicycle', /bicycle|bisiklet/]];
   for (const [k, re] of rules) if (re.test(n)) return k;
