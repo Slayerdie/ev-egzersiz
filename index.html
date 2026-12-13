@@ -61,9 +61,10 @@ td button{padding:4px 8px;font-size:13px}
  <label><input type="checkbox" id="optCmd" checked> Sesli komut</label>
  <label><input type="checkbox" id="optRec" checked> Seti videoya kaydet</label>
  <button id="hrBtn" type="button">❤ Saat / nabız bağla</button>
- <details id="hrHelp"><summary><small>Apple Watch ile nasıl?</small></summary><small>Apple Watch tek başına standart Bluetooth nabız yayını yapmaz. iPhone + saate ücretsiz bir yayın uygulaması kur (ör. HeartCast ya da HR Broadcast), saatte antrenmanı başlat; sonra bu uygulamayı <b>Android telefonda Chrome</b> ile açıp "Saat / nabız bağla" de ve listede görünen yayını seç. iPhone tarayıcıları (Safari/Chrome) Web Bluetooth desteklemez; uygulamayı iPhone'da kullanıyorsan nabız bağlanamaz.</small></details>
+ <details id="hrHelp"><summary><small>Apple Watch ile nasıl?</small></summary><small><b>iPhone'da:</b> tarayıcılar Bluetooth nabız okuyamaz. Saatte <b>Antrenman → Fonksiyonel Kuvvet</b> başlat; nabzı bilekten izle. Uyarı için saatte antrenmanın yanındaki <b>⋯ → hedef → düzenle → Uyarılar → Nabız</b> ile bölge seç (bölgeyi hekiminin verdiği sınıra göre ayarla). Set bitince saatteki ortalama/en yüksek nabzı aşağıdaki "Nabız ort./maks." alanlarına yaz. <b>Android'de:</b> iPhone + saatte HeartCast/HR Broadcast açıp bu uygulamada "Saat / nabız bağla" ile canlı okunabilir.</small></details>
  <label>Nabız üst sınırı <input id="hrMax" type="number" min="60" max="220" placeholder="hekimin verdiği" style="width:120px"></label>
 </div>
+<div id="iosBar" hidden style="background:#3a2f10;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px">📌 <b>iPhone:</b> Kayıtların ve set videolarının silinmemesi için Safari'de <b>Paylaş → Ana Ekrana Ekle</b> de ve uygulamayı ana ekrandaki simgeden aç.</div>
 <small id="hint"></small>
 <details id="demoBox" open><summary><b>Nasıl yapılır</b> <small>(dokun: aç/kapat)</small></summary><ol id="steps"></ol>
  <video id="demo" controls loop muted playsinline hidden></video>
@@ -83,7 +84,9 @@ td button{padding:4px 8px;font-size:13px}
  <div><label>Efor (RPE 0-10)</label><input id="rpe" type="number" min="0" max="10"></div>
  <div><label>Nefes darlığı (Borg 0-10)</label><input id="borg" type="number" min="0" max="10"></div>
  <div><label>Ağrı (0-10)</label><input id="pain" type="number" min="0" max="10"></div>
- <div style="grid-column:span 2"><label>Not</label><input id="note"></div>
+ <div><label>Nabız ort. (saatten)</label><input id="hrAvgIn" type="number" min="30" max="230"></div>
+ <div><label>Nabız maks. (saatten)</label><input id="hrMaxIn" type="number" min="30" max="230"></div>
+ <div style="grid-column:span 3"><label>Not</label><input id="note"></div>
 </div>
 <div class="row"><button id="save" class="p">Seti kaydet</button><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="clr" class="d">Kayıtları sil</button></div>
 <small id="saveMsg"></small>
@@ -302,7 +305,7 @@ function cmdSync() {
     try { rec = new SR(); rec.lang = 'tr-TR'; rec.continuous = true; rec.interimResults = true;
       rec.onresult = (ev) => { for (let i = ev.resultIndex; i < ev.results.length; i++) { const it = voiceIntent(ev.results[i][0].transcript); if (it) onIntent(it); } };
       rec.onend = () => { recOn = false; if (cmdWanted()) setTimeout(cmdSync, 300); };
-      rec.onerror = (e) => { if (e.error === 'not-allowed') { $('optCmd').checked = false; $('status').innerHTML = '<small>Mikrofon izni verilmedi; sesli komut kapatıldı. Başla düğmesini kullan.</small>'; } };
+      rec.onerror = (e) => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) { $('optCmd').checked = false; prefs.optCmd = false; savePrefs(); $('status').innerHTML = '<small>Sesli komut bu cihazda kullanılamadı (' + esc(e.error) + '); kapatıldı. Başla düğmesi ya da 3 sn sabit durma ile başlar. iPhone\'da Siri/dikte açık olmalı.</small>'; if (mode === 'hazirlik' && readyAsked) { readyAsked = false; } } };
       rec.start(); recOn = true; } catch (e) { recOn = false; }
   } else if (!cmdWanted() && recOn) { try { rec.stop(); } catch (e) {} recOn = false; }
 }
@@ -365,7 +368,8 @@ function startPrep() {
 }
 function onReady() {
   if (readyAsked) return; readyAsked = true; phase('Pozisyon tamam');
-  if ($('optCmd').checked && SR) { say('Pozisyon tamam. Başlayayım mı? Başla de.'); $('cue').textContent = 'Pozisyon tamam. "Başla" de ya da Başla düğmesine bas.'; }
+  if ($('optCmd').checked && SR) { say('Pozisyon tamam. Başlayayım mı? Başla de.'); $('cue').textContent = 'Pozisyon tamam. "Başla" de ya da Başla düğmesine bas.';
+    clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (mode !== 'hazirlik') return; say('Sesini duyamadım. Üç saniye sabit kal, başlıyorum.'); $('cue').textContent = 'Sesli komut algılanmadı: 3 sn sonra başlıyorum (ya da Başla düğmesine bas).'; autoTimer = setTimeout(() => { if (mode === 'hazirlik') beginSet(); }, 3000); }, 12000); }
   else { say('Pozisyon tamam. Başlamak için Başla düğmesine bas ya da üç saniye sabit kal.'); $('cue').textContent = 'Pozisyon tamam. Başla düğmesine bas; 3 sn sabit kalırsan kendim başlarım.';
     clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (mode === 'hazirlik') beginSet(); }, 3000); }
 }
@@ -520,15 +524,16 @@ function render() { const L = load();
 const in010 = (id) => { const x = $(id).value; if (x === '') return true; const n = Number(x); return n >= 0 && n <= 10; };
 $('save').onclick = async () => {
   const bad = [['rpe', 'Efor'], ['borg', 'Nefes darlığı'], ['pain', 'Ağrı']].filter(([id]) => !in010(id)).map(([, a]) => a);
-  if (bad.length) { $('saveMsg').textContent = bad.join(', ') + ' 0 ile 10 arasında olmalı. Düzeltip tekrar kaydet.'; return; }
+  for (const [id, a] of [['hrAvgIn', 'Nabız ort.'], ['hrMaxIn', 'Nabız maks.']]) { const x = $(id).value; if (x !== '' && !(Number(x) >= 30 && Number(x) <= 230)) bad.push(a + ' (30–230)'); }
+  if (bad.length) { $('saveMsg').textContent = bad.join(', ') + ' geçersiz (efor/nefes/ağrı 0–10). Düzeltip tekrar kaydet.'; return; }
   const L = load(), e = EXERCISES[$('ex').value], hrs = hrSamples.map(x => x[1]);
   const entry = { tarih: new Date().toLocaleString('tr-TR'), hareket: e.ad, tekrar: setReps.length, yuk: $('load').value, rpe: $('rpe').value, borg: $('borg').value, agri: $('pain').value, not: $('note').value,
     hizli_tekrar: setReps.filter(r => r.fast).length, hedefe_ulasan: setReps.filter(r => r.reached).length, ort_hareket_derece: setReps.length ? Math.round(setReps.reduce((a, r) => a + r.rangeDeg, 0) / setReps.length) : 0,
     ort_tekrar_sn: setReps.length ? +(setReps.reduce((a, r) => a + (r.total || 0), 0) / setReps.length).toFixed(1) : 0,
-    nabiz_ort: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : '', nabiz_max: hrs.length ? Math.max(...hrs) : '',
+    nabiz_ort: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : ($('hrAvgIn').value || ''), nabiz_max: hrs.length ? Math.max(...hrs) : ($('hrMaxIn').value || ''), nabiz_kaynak: hrs.length ? 'canlı (Bluetooth)' : (($('hrAvgIn').value || $('hrMaxIn').value) ? 'saatten elle' : ''),
     tekrarlar: setReps.map(r => ({ n: r.n, sn: +(r.rel ?? 0).toFixed(1), derece: r.rangeDeg, hedef: r.reached, hizli: r.fast, sure: +(r.total || 0).toFixed(1) })), video_id: '' };
   if (recBlob) { const id = 'rec-' + Date.now(); try { await idb('readwrite', (st) => st.put({ blob: recBlob, mime: recMime }, id), 'rec'); entry.video_id = id; } catch (er) { $('saveMsg').textContent = 'Video saklanamadı (yer yetersiz olabilir); set bilgisi kaydedildi.'; } }
-  L.push(entry); localStorage.setItem(KEY, JSON.stringify(L)); render(); recBlob = null; hrSamples = []; setReps = []; counter.reset(); $('n').textContent = 0;
+  L.push(entry); localStorage.setItem(KEY, JSON.stringify(L)); render(); recBlob = null; $('hrAvgIn').value = ''; $('hrMaxIn').value = ''; hrSamples = []; setReps = []; counter.reset(); $('n').textContent = 0;
   if (!$('saveMsg').textContent.startsWith('Video saklanamadı')) $('saveMsg').textContent = 'Kaydedildi' + (entry.video_id ? ' (video ile).' : '.');
   if (Number($('pain').value) >= 4) { $('cue').textContent = 'Ağrı yüksek yazıldı: bir sonraki seti yapma, hekime/fizyoterapiste haber ver.'; say('Ağrı yüksek. Bir sonraki seti yapma, hekimine haber ver.'); }
 };
@@ -555,6 +560,10 @@ $('json').onclick = () => dl('egzersiz-kayit.json', JSON.stringify(load(), null,
 $('csv').onclick = () => { const L = load(); if (!L.length) return; const k = Object.keys(L[L.length - 1]).filter(x => x !== 'tekrarlar');
   dl('egzersiz-kayit.csv', '﻿' + [k.join(';')].concat(L.map(r => k.map(x => String(r[x] ?? '').replace(/;/g, ',')).join(';'))).join('\n'), 'text/csv'); };
 $('clr').onclick = async () => { if (confirm('Tüm set kayıtları ve set videoları silinsin mi?')) { localStorage.removeItem(KEY); try { await idb('readwrite', (st) => st.clear(), 'rec'); } catch (e) {} render(); } };
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+if (IOS) { $('iosBar').hidden = STANDALONE; if (!navigator.bluetooth) { $('hrBtn').textContent = '❤ Nabız: Apple Watch (bilgi)'; $('hrBtn').onclick = () => { $('hrHelp').open = true; $('hrHelp').scrollIntoView({ block: 'center' }); }; } }
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist().catch(() => {}); }); } catch (e) {}
 render(); showDemo();
 window.__app = { ensureModel, get reps() { return setReps; }, get mode() { return mode; }, beginSet, onIntent, onHR };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

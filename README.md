@@ -25,6 +25,9 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 - Set kaydında 0–10 alanları doğrulanır; eski kayıtlarda 0–10 dışı değer (ör. bant üst sınırı 12'nin ağrıya yazılması) açılışta bir kez nota taşınır. Bant/ağırlık alanında hazır seçenek (Sarı bant · USR Superloop X-Light · 3,3–12 kg) ve son seçimin hatırlanması.
 - Apple Watch: saat standart BLE nabız yayını yapmaz; iPhone'a yayın uygulaması (HeartCast, HR Broadcast vb.) gerekir ve uygulama Android Chrome'da açılmalıdır (iPhone tarayıcılarında Web Bluetooth yok).
 
+- iPhone: Safari'de 7 günlük kullanılmama kuralına karşı "Ana Ekrana Ekle" uyarısı (ana ekrandan açılınca gizlenir), kalıcı depolama isteği; Bluetooth yokken nabız düğmesi Apple Watch rehberini açar (saatte antrenman + nabız bölgesi uyarısı); set kaydına saatten elle nabız ort./maks. (30–230 doğrulama, kaynak etiketi).
+- Sesli komut yedeği: "başlayayım mı?" sorusuna 12 sn cevap yoksa 3 sn sonra kendiliğinden başlar; konuşma hizmeti/mikrofon reddedilirse sesli komut kapanır.
+
 ## Maliyet ve güvenlik
 - 0 TL: statik sayfa (GitHub Pages). Sunucu, hesap, ücretli API yok.
 - Sesli komut açıksa konuşma tanıma için ses Chrome'un (Google) hizmetine gider; görüntü ve sağlık verisi gitmez. Kapatılabilir.
@@ -43,8 +46,10 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 - Tempo hatası (Emre'nin telefon kaydı 13.12: 11 tekrarın 5'i 'hızlı'): süre tekrarın bir kısmından ölçülüyordu, ilk/derinleşen tekrarda ~0 çıkıyordu; artık tekrarın tamamından ölçülüyor (birim testi eklendi).
 - Tam akış (13.12.2026, Chromium sahte kamera): hazırlık → pozisyon tamam → sesli 'başla' (taklit) → sayım (5 tekrar, hiçbiri hızlı değil, ort. 4 sn) → 'dur' → video 0,4 MB → kayıt (ağrı 12 reddedildi) → oynatıcı (süre 32 sn, 5 işaret, atlama) → nabız ort/maks kaydı; sesli komut kapalıyken 3 sn sonra kendiliğinden başlama; sayfa hatası yok. Video modu regresyonu: köprü 4/4.
 
+- iPhone arayüzü (Chromium + iPhone tarayıcı kimliği; WebKit motoru bu ortamda kurulamadı): ana ekran uyarısı, Apple Watch rehberi, elle nabız kaydı ve doğrulaması; sesli komut yedeği (12 sn → 3 sn → set başladı).
+
 ## Doğrulanmayanlar
-Gerçek telefonda sesli komut ve konuşma, Bluetooth nabız (gerçek saatle), telefonda video kaydı boyutu, iOS Safari, hareket başına eşiklerin kullanıcının kendi videolarıyla ayarı.
+Gerçek telefonda sesli komut ve konuşma, Bluetooth nabız (gerçek saatle), telefonda video kaydı boyutu, iOS Safari/WebKit motorunda kamera, konuşma, sesli komut ve video kaydı, hareket başına eşiklerin kullanıcının kendi videolarıyla ayarı.
 
 ## Geliştirme
 `python3 build.py` (src → index.html), `node test/test.js`.
