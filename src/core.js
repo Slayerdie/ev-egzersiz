@@ -141,6 +141,16 @@ function parseHR(bytes) {
   return (b[0] & 1) ? (b[1] | (b[2] << 8)) : b[1];
 }
 
+// Eski kayıt düzeltmesi: 0–10 dışındaki ağrı/efor/Borg değerini nota taşı (13.12: bant üst sınırı 12 ağrıya yazılmıştı)
+function migrateLog(list) {
+  let changed = 0;
+  for (const r of list) for (const [k, ad] of [['agri', 'Ağrı'], ['rpe', 'Efor'], ['borg', 'Borg']]) {
+    if (r[k] === '' || r[k] == null) continue; const n = Number(r[k]);
+    if (!(n >= 0 && n <= 10)) { r.not = ((r.not ? r.not + ' | ' : '') + ad + ' alanına yazılan "' + r[k] + '" geçersizdi (0–10), buraya taşındı').trim(); r[k] = ''; changed++; }
+  }
+  return changed;
+}
+
 // Örnek video dosya adından hareketi bul (ör. '04 Kuvvet A - Bantli squat.mp4' -> squat)
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
@@ -150,4 +160,4 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };

@@ -22,7 +22,8 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 - Sesli sayma ve uyarılar (cihazın konuşma sentezi, Türkçe).
 - Set videosu: iskelet, sayaç, süre ve nabız ekranla birlikte kaydedilir (IndexedDB, yalnız cihazda); kayıt tablosunda "İzle", tekrar işaretlerine atlama (hızlı/sığ olanlar renkli), indirme, silme.
 - Nabız: Bluetooth Heart Rate (standart 0x180D) yayınlayan saat/göğüs bandı; set ortalama/en yüksek nabız; isteğe bağlı üst sınır (hekimin verdiği) aşılırsa sesli uyarı. Android Chrome gerekir; iPhone desteklemez.
-- Set kaydında 0–10 alanları doğrulanır.
+- Set kaydında 0–10 alanları doğrulanır; eski kayıtlarda 0–10 dışı değer (ör. bant üst sınırı 12'nin ağrıya yazılması) açılışta bir kez nota taşınır. Bant/ağırlık alanında hazır seçenek (Sarı bant · USR Superloop X-Light · 3,3–12 kg) ve son seçimin hatırlanması.
+- Apple Watch: saat standart BLE nabız yayını yapmaz; iPhone'a yayın uygulaması (HeartCast, HR Broadcast vb.) gerekir ve uygulama Android Chrome'da açılmalıdır (iPhone tarayıcılarında Web Bluetooth yok).
 
 ## Maliyet ve güvenlik
 - 0 TL: statik sayfa (GitHub Pages). Sunucu, hesap, ücretli API yok.

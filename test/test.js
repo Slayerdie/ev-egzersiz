@@ -57,5 +57,8 @@ const g = new ReadyGate(2); assert(!g.update(true, 0)); assert(!g.update(true, 1
 assert.strictEqual(voiceIntent('Başla'), 'start'); assert.strictEqual(voiceIntent('tamam hazırım'), 'start'); assert.strictEqual(voiceIntent('dur'), 'stop'); assert.strictEqual(voiceIntent('bitir lütfen'), 'stop'); assert.strictEqual(voiceIntent('merhaba'), null);
 // nabız: 8 bit ve 16 bit biçim
 assert.strictEqual(parseHR([0x00, 72]), 72); assert.strictEqual(parseHR([0x01, 0x2c, 0x01]), 300); assert.strictEqual(parseHR([]), null);
+const { migrateLog } = require('../src/core.js');
+const L0 = [{ agri: '12', rpe: '', borg: '', not: '' }, { agri: '2', rpe: '4', borg: '1', not: 'iyi' }];
+assert.strictEqual(migrateLog(L0), 1); assert.strictEqual(L0[0].agri, ''); assert(L0[0].not.includes('"12"')); assert.strictEqual(L0[1].agri, '2'); assert.strictEqual(migrateLog(L0), 0);
 console.log('TÜM TESTLER GEÇTİ (tempo düzeltmesi, hazır kapısı, sesli komut, nabız dahil)');
 console.log('TÜM TESTLER GEÇTİ: açı, uyarlanır sayaç (6 squat, sığ tekrar, hedef/hız bayrakları, aykırı kare), köprü, gürültü, küçük genlik, taraf kilidi');

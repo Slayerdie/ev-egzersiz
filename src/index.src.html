@@ -61,6 +61,7 @@ td button{padding:4px 8px;font-size:13px}
  <label><input type="checkbox" id="optCmd" checked> Sesli komut</label>
  <label><input type="checkbox" id="optRec" checked> Seti videoya kaydet</label>
  <button id="hrBtn" type="button">❤ Saat / nabız bağla</button>
+ <details id="hrHelp"><summary><small>Apple Watch ile nasıl?</small></summary><small>Apple Watch tek başına standart Bluetooth nabız yayını yapmaz. iPhone + saate ücretsiz bir yayın uygulaması kur (ör. HeartCast ya da HR Broadcast), saatte antrenmanı başlat; sonra bu uygulamayı <b>Android telefonda Chrome</b> ile açıp "Saat / nabız bağla" de ve listede görünen yayını seç. iPhone tarayıcıları (Safari/Chrome) Web Bluetooth desteklemez; uygulamayı iPhone'da kullanıyorsan nabız bağlanamaz.</small></details>
  <label>Nabız üst sınırı <input id="hrMax" type="number" min="60" max="220" placeholder="hekimin verdiği" style="width:120px"></label>
 </div>
 <small id="hint"></small>
@@ -78,7 +79,7 @@ td button{padding:4px 8px;font-size:13px}
 <small id="diag"></small>
 <h3>Set kaydı</h3>
 <div class="f">
- <div><label>Ağırlık/bant</label><input id="load" placeholder="ör. sarı bant"></div>
+ <div><label>Bant / ağırlık</label><input id="load" list="bands" placeholder="seç ya da yaz"><datalist id="bands"><option value="Sarı bant · USR Superloop X-Light · 3,3–12 kg"><option value="Bantsız (vücut ağırlığı)"><option value="Süpürge sapı"></datalist></div>
  <div><label>Efor (RPE 0-10)</label><input id="rpe" type="number" min="0" max="10"></div>
  <div><label>Nefes darlığı (Borg 0-10)</label><input id="borg" type="number" min="0" max="10"></div>
  <div><label>Ağrı (0-10)</label><input id="pain" type="number" min="0" max="10"></div>
@@ -105,6 +106,8 @@ let gate = new ReadyGate(2), lastAdvice = '', readyAsked = false, autoTimer = nu
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('egz_prefs') || '{}'); } catch (e) { return {}; } })();
 for (const k of ['optVoice', 'optCmd', 'optRec']) { if (k in prefs) $(k).checked = prefs[k]; $(k).onchange = () => { prefs[k] = $(k).checked; savePrefs(); if (k === 'optCmd') cmdSync(); }; }
 if (prefs.hrMax) $('hrMax').value = prefs.hrMax;
+if (prefs.load) $('load').value = prefs.load;
+$('load').onchange = () => { prefs.load = $('load').value; savePrefs(); };
 $('hrMax').onchange = () => { prefs.hrMax = Number($('hrMax').value) || null; savePrefs(); };
 function savePrefs() { try { localStorage.setItem('egz_prefs', JSON.stringify(prefs)); } catch (e) {} }
 
@@ -326,7 +329,7 @@ function stopRec() { try { if (mr && mr.state === 'recording') mr.stop(); } catc
 // ---------- Saat / nabız (Bluetooth Heart Rate) ----------
 let hrNow = null, hrSamples = [], hrDev = null;
 $('hrBtn').onclick = async () => {
-  if (!navigator.bluetooth) { $('status').innerHTML = '<small>Bu tarayıcı Bluetooth nabız bağlantısını desteklemiyor (Android Chrome gerekir; iPhone desteklemez).</small>'; return; }
+  if (!navigator.bluetooth) { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); $('status').innerHTML = '<small>' + (ios ? 'iPhone tarayıcıları Bluetooth nabız bağlantısını desteklemez. Nabız için uygulamayı Android telefonda Chrome ile aç; Apple Watch yayını için HeartCast / HR Broadcast kullan.' : 'Bu tarayıcı Bluetooth nabız bağlantısını desteklemiyor; Android\'de Chrome kullan.') + '</small>'; $('hrHelp').open = true; return; }
   try {
     hrDev = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
     const gatt = await hrDev.gatt.connect(); const svc = await gatt.getPrimaryService('heart_rate'); const ch = await svc.getCharacteristic('heart_rate_measurement');
@@ -345,6 +348,7 @@ function onHR(bpm) {
 // ---------- Kayıtlar ----------
 const KEY = 'egzersiz_log_v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+try { const L0 = load(); const n0 = migrateLog(L0); if (n0) { localStorage.setItem(KEY, JSON.stringify(L0)); setTimeout(() => { $('saveMsg').textContent = n0 + ' eski kayıtta 0–10 dışı değer düzeltildi (nota taşındı).'; }, 0); } } catch (e) {}
 function render() { const L = load();
   $('log').innerHTML = '<tr><th>Tarih</th><th>Hareket</th><th>Tekrar</th><th>Nabız</th><th>RPE</th><th>Borg</th><th>Ağrı</th><th>Video</th></tr>' +
     L.map((r, i) => [r, i]).reverse().slice(0, 30).map(([r, i]) => '<tr>' + [r.tarih, r.hareket, r.tekrar, r.nabiz_ort ? r.nabiz_ort + '/' + r.nabiz_max : '', r.rpe, r.borg, r.agri].map(x => '<td>' + esc(x) + '</td>').join('') +
