@@ -20,29 +20,29 @@ function trunkTilt(hip, sh, aspect = 1) {
 // target: hedef açı (bilgi amaçlı, sayımı engellemez). minAmp: tekrar sayılması için en az hareket (derece).
 // both: iki tarafın ortalaması (önden çekilen simetrik hareketler).
 const EXERCISES = {
-  squat: { ad: 'Bantlı squat / otur-kalk', steps: ['Aşama 1: sandalyeden otur-kalk, kollar göğüste çapraz', 'Ayaklar kalça genişliğinde; kalçayı geriye vererek otur', 'Topuklardan iterek kalk, kalkarken nefes ver', 'Aşama 2: bant ayak altında, uçları omuzda'],
+  squat: { ad: 'Bantlı squat / otur-kalk', need: ['hip','knee','ank'], steps: ['Aşama 1: sandalyeden otur-kalk, kollar göğüste çapraz', 'Ayaklar kalça genişliğinde; kalçayı geriye vererek otur', 'Topuklardan iterek kalk, kalkarken nefes ver', 'Aşama 2: bant ayak altında, uçları omuzda'],
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'down', target: 110, minAmp: 20, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a),
     cues: [['trunk', 55, 'Gövde çok öne eğildi, göğsü dik tut']] },
-  hinge: { ad: 'Kalça menteşesi (çubuk/bant)', steps: ['Dik dur, süpürge sapı sırtında: baş, sırt ve kuyruk sokumu değsin', 'Dizler hafif bükülü, kalçayı geriye iterek öne eğil', 'Sırt düz kalsın, çubuk sırttan ayrılmasın', 'Kalçayı sıkarak dikleş'],
+  hinge: { ad: 'Kalça menteşesi (çubuk/bant)', need: ['sh','hip','knee'], steps: ['Dik dur, süpürge sapı sırtında: baş, sırt ve kuyruk sokumu değsin', 'Dizler hafif bükülü, kalçayı geriye iterek öne eğil', 'Sırt düz kalsın, çubuk sırttan ayrılmasın', 'Kalçayı sıkarak dikleş'],
     links: [['ROS seviye 2: bantlı kalça menteşesi, basamak (YouTube)', 'https://www.youtube.com/watch?v=08pMuPjGpUI']],
     view: 'yan', dir: 'down', target: 120, minAmp: 25, minSec: 1.2,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a),
     cues: [['trunk', 80, 'Çok eğildin, kalçayı geriye it, bu kadar inme']] },
-  bridge: { ad: 'Köprü', steps: ['Sırtüstü yat, dizler bükülü, ayaklar yerde', 'Kalçayı sıkıp kaldır: omuz, kalça ve diz düz çizgi olsun', 'Kısa bekle, yavaşça indir', 'Kalkarken nefes ver, beli zorlama'],
+  bridge: { ad: 'Köprü', need: ['sh','hip','knee'], steps: ['Sırtüstü yat, dizler bükülü, ayaklar yerde', 'Kalçayı sıkıp kaldır: omuz, kalça ve diz düz çizgi olsun', 'Kısa bekle, yavaşça indir', 'Kalkarken nefes ver, beli zorlama'],
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'up', target: 165, minAmp: 25, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a), cues: [] },
-  row: { ad: 'Bantlı çekiş', steps: ['Dik otur; bant ayaklara ya da sabit bir yere takılı', 'Dirsekleri gövdeye yakın tutarak geriye çek', 'Kürek kemiklerini yaklaştır, gövdeyi döndürme', 'Yavaşça geri bırak'],
+  row: { ad: 'Bantlı çekiş', need: ['sh','el','wr'], steps: ['Dik otur; bant ayaklara ya da sabit bir yere takılı', 'Dirsekleri gövdeye yakın tutarak geriye çek', 'Kürek kemiklerini yaklaştır, gövdeyi döndürme', 'Yavaşça geri bırak'],
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'down', target: 90, minAmp: 40, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
-  press: { ad: 'Omuz press (bant/hafif dambıl)', steps: ['Ayakta dur, yanında tutunacak destek olsun; bant ayak altında', 'Eller omuz hizasında başla', 'Kolları yukarı it, beli öne itme', 'Yavaşça indir; ağrı olursa bırak'],
+  press: { ad: 'Omuz press (bant/hafif dambıl)', need: ['sh','el','wr'], steps: ['Ayakta dur, yanında tutunacak destek olsun; bant ayak altında', 'Eller omuz hizasında başla', 'Kolları yukarı it, beli öne itme', 'Yavaşça indir; ağrı olursa bırak'],
     links: [['Destekli ayakta bantlı omuz press (patient.info)', 'https://patient.info/video/supported-standing-banded-overhead-press']],
     view: 'yan', dir: 'up', target: 160, minAmp: 40, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
-  lateral: { ad: 'Yana kol kaldırma', steps: ['Bant ayak altında, uçları elde', 'Kolları yana, omuz hizasına kadar kaldır', 'Omuz hizasını geçme, yavaş indir', 'Kaburgada ağrı olursa bırak'],
+  lateral: { ad: 'Yana kol kaldırma', need: ['hip','sh','el'], steps: ['Bant ayak altında, uçları elde', 'Kolları yana, omuz hizasına kadar kaldır', 'Omuz hizasını geçme, yavaş indir', 'Kaburgada ağrı olursa bırak'],
     links: [],
     view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.sh[s]], l[LM.el[s]], a),
@@ -102,6 +102,24 @@ class RepCounter {
   }
 }
 
+// Kadraj kontrolü: hareket için gereken eklemler görünüyor ve kadrajın içinde mi?
+const JOINT_AD = { sh: 'Omuz', el: 'Dirsek', wr: 'Bilek', hip: 'Kalça', knee: 'Diz', ank: 'Ayak bileği' };
+function frameCheck(ex, lm, side) {
+  const sides = ex.both ? [0, 1] : [side];
+  return (ex.need || []).map((k) => {
+    const ok = sides.every((s) => { const p = lm[LM[k][s]]; return p && (p.visibility ?? 1) >= 0.5 && p.x > 0.01 && p.x < 0.99 && p.y > 0.01 && p.y < 0.99; });
+    return { k, ad: JOINT_AD[k], ok };
+  });
+}
+function frameAdvice(checks, lm) {
+  const miss = checks.filter((c) => !c.ok).map((c) => c.k);
+  if (!miss.length) return '';
+  const low = miss.some((k) => k === 'ank' || k === 'knee'), high = miss.some((k) => k === 'sh' || k === 'wr' || k === 'el');
+  if (low && high) return 'Vücudun sığmıyor: biraz geri git ya da telefonu yatay çevir';
+  if (low) return 'Ayakların görünmüyor: telefonu biraz aşağı eğ ya da geri git';
+  return 'Üst vücudun görünmüyor: telefonu biraz yukarı eğ ya da geri git';
+}
+
 // Örnek video dosya adından hareketi bul (ör. '04 Kuvvet A - Bantli squat.mp4' -> squat)
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
@@ -111,4 +129,4 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };

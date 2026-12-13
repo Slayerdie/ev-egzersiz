@@ -7,7 +7,7 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 
 ## Kapsam
 - Hareketler: bantlı squat / otur-kalk, kalça menteşesi, köprü, bantlı çekiş, omuz press, yana kol kaldırma.
-- Canlı kamera (ön/arka) veya yüklenen video (kare kare analiz, saniyede 15 kare).
+- Canlı kamera (ön/arka, destekleyen telefonda geniş açı/zoom, 5 sn geri sayım, kadraj göstergesi: gereken eklemler ✓/✗ ve 'geri git / yatay çevir' uyarısı) veya yüklenen video (kare kare analiz, saniyede 15 kare).
 - Uyarlanır sayaç: kişinin kendi hareket aralığını son 10 saniyeden öğrenir; hedef açı yalnız bilgi olarak gösterilir.
 - Her hareket için adım adım tarif, kaynak video bağlantısı (ROS, patient.info) ve kullanıcının kendi eklediği örnek video (IndexedDB, yalnız cihazda; dosya adından otomatik eşleşir).
 - Kayıtlar yalnız cihazda (localStorage); CSV/JSON indirme. Ana ekrana eklenebilir (PWA).
@@ -28,6 +28,8 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 - Chromium uçtan uca (sayfa + model + video yükleme + set kaydı): köprü 4/4, squat 1/1, yana kaldırma 1/1; sayfa hatası yok.
 
 - Örnek video (13.12.2026, Chromium 390×844): 4 dosya toplu eklendi ve doğru eşleşti, sayfa yenilemesinden sonra korunuyor, videosuz harekette kutu gizli, köprü sayımı 4/4 (regresyon yok).
+
+- Kamera modu (13.12.2026, Chromium sahte kamera, localhost): 5 sn geri sayım, kadraj göstergesi, canlı sayım (döngüdeki köprü videosunda ~2 turda 8 tekrar, 6 kare/sn), set bitirme; sayfa hatası yok.
 
 ## Doğrulanmayanlar
 Gerçek telefon kamerası, iOS Safari, hareket başına eşiklerin kullanıcının kendi videolarıyla ayarı.

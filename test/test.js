@@ -35,4 +35,10 @@ assert.strictEqual(run(EXERCISES.squat, cat(wave(170, 160, 0, 3), wave(170, 160,
 const mk = (l, r) => { const a = []; for (let i = 0; i < 33; i++) a.push({ x: 0, y: 0, visibility: i % 2 ? l : r }); return a; };
 const lock = new SideLock(); for (let i = 0; i < 15; i++) lock.update(mk(0.9, 0.5));
 assert.strictEqual(lock.side, 0); lock.update(mk(0.8, 0.9)); assert.strictEqual(lock.side, 0);
+// kadraj kontrolü
+const { frameCheck, frameAdvice } = require('../src/core.js');
+const body = (ankY) => { const a = []; for (let i = 0; i < 33; i++) a.push({ x: 0.5, y: 0.5, visibility: 0.9 }); a[27].y = ankY; a[28].y = ankY; return a; };
+let ch = frameCheck(EXERCISES.squat, body(0.9), 0); assert(ch.every(x => x.ok)); assert.strictEqual(frameAdvice(ch), '');
+ch = frameCheck(EXERCISES.squat, body(1.05), 0); assert.strictEqual(ch.find(x => x.k === 'ank').ok, false); assert(frameAdvice(ch).startsWith('Ayakların'));
+console.log('TÜM TESTLER GEÇTİ (kadraj dahil)');
 console.log('TÜM TESTLER GEÇTİ: açı, uyarlanır sayaç (6 squat, sığ tekrar, hedef/hız bayrakları, aykırı kare), köprü, gürültü, küçük genlik, taraf kilidi');
