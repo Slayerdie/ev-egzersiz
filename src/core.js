@@ -1,0 +1,93 @@
+// Çekirdek mantık: açı hesabı + uyarlanır tekrar sayacı + hareket tanımları (tarayıcıda ve Node'da çalışır)
+const LM = { sh: [11, 12], el: [13, 14], wr: [15, 16], hip: [23, 24], knee: [25, 26], ank: [27, 28], heel: [29, 30] };
+
+function sideVis(lm, s) { return [LM.sh, LM.hip, LM.knee, LM.ank, LM.el].reduce((t, k) => t + (lm[k[s]]?.visibility ?? 0), 0); }
+function pickSide(lm) { return sideVis(lm, 0) >= sideVis(lm, 1) ? 0 : 1; }
+
+// b noktasındaki açı (derece); aspect = genişlik/yükseklik
+function angle(a, b, c, aspect = 1) {
+  const v1 = [(a.x - b.x) * aspect, a.y - b.y], v2 = [(c.x - b.x) * aspect, c.y - b.y];
+  const d = v1[0] * v2[0] + v1[1] * v2[1];
+  const n = Math.hypot(...v1) * Math.hypot(...v2);
+  if (!n) return NaN;
+  return (Math.acos(Math.max(-1, Math.min(1, d / n))) * 180) / Math.PI;
+}
+function trunkTilt(hip, sh, aspect = 1) {
+  return (Math.atan2(Math.abs(sh.x - hip.x) * aspect, hip.y - sh.y) * 180) / Math.PI;
+}
+
+// dir: 'down' = hedef açı başlangıçtan küçük (squat), 'up' = büyük (köprü).
+// target: hedef açı (bilgi amaçlı, sayımı engellemez). minAmp: tekrar sayılması için en az hareket (derece).
+// both: iki tarafın ortalaması (önden çekilen simetrik hareketler).
+const EXERCISES = {
+  squat: { ad: 'Bantlı squat / otur-kalk', view: 'yan', dir: 'down', target: 110, minAmp: 20, minSec: 1.0,
+    metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a),
+    cues: [['trunk', 55, 'Gövde çok öne eğildi, göğsü dik tut']] },
+  hinge: { ad: 'Kalça menteşesi (çubuk/bant)', view: 'yan', dir: 'down', target: 120, minAmp: 25, minSec: 1.2,
+    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a),
+    cues: [['trunk', 80, 'Çok eğildin, kalçayı geriye it, bu kadar inme']] },
+  bridge: { ad: 'Köprü', view: 'yan', dir: 'up', target: 165, minAmp: 25, minSec: 1.0,
+    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a), cues: [] },
+  row: { ad: 'Bantlı çekiş', view: 'yan', dir: 'down', target: 90, minAmp: 40, minSec: 1.0,
+    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
+  press: { ad: 'Omuz press (bant/hafif dambıl)', view: 'yan', dir: 'up', target: 160, minAmp: 40, minSec: 1.0,
+    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
+  lateral: { ad: 'Yana kol kaldırma', view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
+    metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.sh[s]], l[LM.el[s]], a),
+    cues: [['over', 100, 'Omuz hizasını geçme']] },
+};
+
+// Değer: tek taraf (kilitli) ya da iki taraf ortalaması
+function measure(ex, lm, side, aspect) {
+  return ex.both ? (ex.metric(lm, 0, aspect) + ex.metric(lm, 1, aspect)) / 2 : ex.metric(lm, side, aspect);
+}
+
+// Taraf kilidi: ilk ~15 karede görünürlüğü yüksek taraf seçilir; sonra yalnız belirgin üstünlükte değişir.
+class SideLock {
+  constructor() { this.acc = [0, 0]; this.n = 0; this.side = null; }
+  update(lm) {
+    const a = sideVis(lm, 0), b = sideVis(lm, 1);
+    if (this.side == null) { this.acc[0] += a; this.acc[1] += b; if (++this.n >= 15) this.side = this.acc[0] >= this.acc[1] ? 0 : 1; return a >= b ? 0 : 1; }
+    const cur = this.side ? b : a, oth = this.side ? a : b;
+    if (oth > cur + 1.5) this.side = 1 - this.side;
+    return this.side;
+  }
+}
+
+// Uyarlanır sayaç: kişinin kendi aralığını öğrenir. p: 0 başlangıç ucu, 1 hareket ucu.
+// p>=0.7 sonra p<=0.3 ve genlik>=minAmp => 1 tekrar.
+class RepCounter {
+  constructor(ex) { this.ex = ex; this.reset(); }
+  reset() { this.reps = []; this.state = 'rest'; this.buf = []; this.win = []; this.ema = null; this.lo = Infinity; this.hi = -Infinity;
+    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; }
+  update(v, t) {
+    if (!isFinite(v)) return null;
+    this.buf.push(v); if (this.buf.length > 3) this.buf.shift();
+    const med = [...this.buf].sort((a, b) => a - b)[Math.floor(this.buf.length / 2)];   // tek kare sıçramalarını atar
+    this.ema = this.ema == null ? med : this.ema * 0.6 + med * 0.4;
+    const x = this.ema;
+    this.win.push([t, x]); while (this.win.length && t - this.win[0][0] > 10) this.win.shift();   // aralık: son 10 sn
+    this.lo = Infinity; this.hi = -Infinity; for (const [, y] of this.win) { if (y < this.lo) this.lo = y; if (y > this.hi) this.hi = y; }
+    const amp = this.hi - this.lo;
+    const up = this.ex.dir === 'up';
+    this.p = amp < 1 ? 0 : (up ? (x - this.lo) / amp : (this.hi - x) / amp);
+    if (this.state === 'rest') {
+      if (this.p >= 0.7 && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; }
+      else if (this.p < 0.3) this.t0 = t;
+    } else {
+      if (up ? x > this.extreme : x < this.extreme) { this.extreme = x; this.tPeak = t; }
+      if (this.p <= 0.3) {
+        this.state = 'rest';
+        const rangeDeg = Math.abs(this.extreme - (up ? this.lo : this.hi));
+        const reached = up ? this.extreme >= this.ex.target : this.extreme <= this.ex.target;
+        const goUp = this.tPeak - this.t0, back = t - this.tPeak;
+        const rep = { n: this.reps.length + 1, t, rangeDeg: Math.round(rangeDeg), extreme: Math.round(this.extreme), reached,
+          up: goUp, down: back, fast: Math.min(goUp, back) < this.ex.minSec * 0.5 };
+        this.reps.push(rep); this.t0 = t; return rep;
+      }
+    }
+    return null;
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };

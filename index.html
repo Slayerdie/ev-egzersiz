@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ev Egzersiz Asistanı</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111418">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:#111418;color:#e8ecf1}
+header{padding:10px 14px;background:#1b2027;font-size:13px;line-height:1.35;color:#c9d2dc}
+header b{color:#ffd166}
+main{max-width:720px;margin:auto;padding:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+select,button,input{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #394350;background:#222a33;color:#e8ecf1}
+button.p{background:#2f9e6b;border-color:#2f9e6b;font-weight:600}
+button.d{background:#444}
+.stage{position:relative;background:#000;border-radius:12px;overflow:hidden}
+video,canvas{display:block;width:100%}canvas{position:absolute;inset:0;height:100%}
+.hud{display:flex;justify-content:space-between;align-items:center;margin:10px 2px}
+.big{font-size:56px;font-weight:700;line-height:1}
+#cue{min-height:24px;font-size:17px;color:#ffd166}
+.bar{height:10px;background:#2a323c;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#4cc9f0}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}td,th{padding:5px 6px;border-bottom:1px solid #2a323c;text-align:left}
+.f{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.f label{font-size:12px;color:#9fb0c3}.f input{width:100%}
+small{color:#8b99a8}
+</style></head><body>
+<header><b>Tedavi değildir.</b> İlaç tedavisine destek amaçlı kas çalışmasıdır; hareket, yük ve sıklık kararı hekime aittir. Ağrı, baş dönmesi, nefes darlığı, morarma veya kanama olursa <b>dur</b> ve hekimine haber ver. Nefesini tutma. Görüntü cihazdan çıkmaz.</header>
+<main>
+<div class="row">
+ <select id="ex"></select>
+ <button id="cam" class="p">Kamerayı aç</button>
+ <button id="flip" type="button">Kamera: ön</button>
+ <label class="row" style="margin:0"><button id="pick" type="button">Video seç</button><input id="file" type="file" accept="video/*" hidden></label>
+</div>
+<small id="hint"></small>
+<div class="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
+<div class="hud"><div><div class="big" id="n">0</div><small>tekrar</small></div>
+ <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
+ <div><button id="fin" class="d">Seti bitir</button></div></div>
+<div id="status"><small>Model henüz yüklenmedi.</small></div>
+<small id="diag"></small>
+<h3>Set kaydı</h3>
+<div class="f">
+ <div><label>Ağırlık/bant</label><input id="load" placeholder="ör. sarı bant"></div>
+ <div><label>Efor (RPE 0-10)</label><input id="rpe" type="number" min="0" max="10"></div>
+ <div><label>Nefes darlığı (Borg 0-10)</label><input id="borg" type="number" min="0" max="10"></div>
+ <div><label>Ağrı (0-10)</label><input id="pain" type="number" min="0" max="10"></div>
+ <div style="grid-column:span 2"><label>Not</label><input id="note"></div>
+</div>
+<div class="row"><button id="save" class="p">Seti kaydet</button><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="clr" class="d">Kayıtları sil</button></div>
+<table id="log"></table>
+</main>
+<script>
+// Çekirdek mantık: açı hesabı + uyarlanır tekrar sayacı + hareket tanımları (tarayıcıda ve Node'da çalışır)
+const LM = { sh: [11, 12], el: [13, 14], wr: [15, 16], hip: [23, 24], knee: [25, 26], ank: [27, 28], heel: [29, 30] };
+
+function sideVis(lm, s) { return [LM.sh, LM.hip, LM.knee, LM.ank, LM.el].reduce((t, k) => t + (lm[k[s]]?.visibility ?? 0), 0); }
+function pickSide(lm) { return sideVis(lm, 0) >= sideVis(lm, 1) ? 0 : 1; }
+
+// b noktasındaki açı (derece); aspect = genişlik/yükseklik
+function angle(a, b, c, aspect = 1) {
+  const v1 = [(a.x - b.x) * aspect, a.y - b.y], v2 = [(c.x - b.x) * aspect, c.y - b.y];
+  const d = v1[0] * v2[0] + v1[1] * v2[1];
+  const n = Math.hypot(...v1) * Math.hypot(...v2);
+  if (!n) return NaN;
+  return (Math.acos(Math.max(-1, Math.min(1, d / n))) * 180) / Math.PI;
+}
+function trunkTilt(hip, sh, aspect = 1) {
+  return (Math.atan2(Math.abs(sh.x - hip.x) * aspect, hip.y - sh.y) * 180) / Math.PI;
+}
+
+// dir: 'down' = hedef açı başlangıçtan küçük (squat), 'up' = büyük (köprü).
+// target: hedef açı (bilgi amaçlı, sayımı engellemez). minAmp: tekrar sayılması için en az hareket (derece).
+// both: iki tarafın ortalaması (önden çekilen simetrik hareketler).
+const EXERCISES = {
+  squat: { ad: 'Bantlı squat / otur-kalk', view: 'yan', dir: 'down', target: 110, minAmp: 20, minSec: 1.0,
+    metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a),
+    cues: [['trunk', 55, 'Gövde çok öne eğildi, göğsü dik tut']] },
+  hinge: { ad: 'Kalça menteşesi (çubuk/bant)', view: 'yan', dir: 'down', target: 120, minAmp: 25, minSec: 1.2,
+    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a),
+    cues: [['trunk', 80, 'Çok eğildin, kalçayı geriye it, bu kadar inme']] },
+  bridge: { ad: 'Köprü', view: 'yan', dir: 'up', target: 165, minAmp: 25, minSec: 1.0,
+    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a), cues: [] },
+  row: { ad: 'Bantlı çekiş', view: 'yan', dir: 'down', target: 90, minAmp: 40, minSec: 1.0,
+    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
+  press: { ad: 'Omuz press (bant/hafif dambıl)', view: 'yan', dir: 'up', target: 160, minAmp: 40, minSec: 1.0,
+    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
+  lateral: { ad: 'Yana kol kaldırma', view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
+    metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.sh[s]], l[LM.el[s]], a),
+    cues: [['over', 100, 'Omuz hizasını geçme']] },
+};
+
+// Değer: tek taraf (kilitli) ya da iki taraf ortalaması
+function measure(ex, lm, side, aspect) {
+  return ex.both ? (ex.metric(lm, 0, aspect) + ex.metric(lm, 1, aspect)) / 2 : ex.metric(lm, side, aspect);
+}
+
+// Taraf kilidi: ilk ~15 karede görünürlüğü yüksek taraf seçilir; sonra yalnız belirgin üstünlükte değişir.
+class SideLock {
+  constructor() { this.acc = [0, 0]; this.n = 0; this.side = null; }
+  update(lm) {
+    const a = sideVis(lm, 0), b = sideVis(lm, 1);
+    if (this.side == null) { this.acc[0] += a; this.acc[1] += b; if (++this.n >= 15) this.side = this.acc[0] >= this.acc[1] ? 0 : 1; return a >= b ? 0 : 1; }
+    const cur = this.side ? b : a, oth = this.side ? a : b;
+    if (oth > cur + 1.5) this.side = 1 - this.side;
+    return this.side;
+  }
+}
+
+// Uyarlanır sayaç: kişinin kendi aralığını öğrenir. p: 0 başlangıç ucu, 1 hareket ucu.
+// p>=0.7 sonra p<=0.3 ve genlik>=minAmp => 1 tekrar.
+class RepCounter {
+  constructor(ex) { this.ex = ex; this.reset(); }
+  reset() { this.reps = []; this.state = 'rest'; this.buf = []; this.win = []; this.ema = null; this.lo = Infinity; this.hi = -Infinity;
+    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; }
+  update(v, t) {
+    if (!isFinite(v)) return null;
+    this.buf.push(v); if (this.buf.length > 3) this.buf.shift();
+    const med = [...this.buf].sort((a, b) => a - b)[Math.floor(this.buf.length / 2)];   // tek kare sıçramalarını atar
+    this.ema = this.ema == null ? med : this.ema * 0.6 + med * 0.4;
+    const x = this.ema;
+    this.win.push([t, x]); while (this.win.length && t - this.win[0][0] > 10) this.win.shift();   // aralık: son 10 sn
+    this.lo = Infinity; this.hi = -Infinity; for (const [, y] of this.win) { if (y < this.lo) this.lo = y; if (y > this.hi) this.hi = y; }
+    const amp = this.hi - this.lo;
+    const up = this.ex.dir === 'up';
+    this.p = amp < 1 ? 0 : (up ? (x - this.lo) / amp : (this.hi - x) / amp);
+    if (this.state === 'rest') {
+      if (this.p >= 0.7 && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; }
+      else if (this.p < 0.3) this.t0 = t;
+    } else {
+      if (up ? x > this.extreme : x < this.extreme) { this.extreme = x; this.tPeak = t; }
+      if (this.p <= 0.3) {
+        this.state = 'rest';
+        const rangeDeg = Math.abs(this.extreme - (up ? this.lo : this.hi));
+        const reached = up ? this.extreme >= this.ex.target : this.extreme <= this.ex.target;
+        const goUp = this.tPeak - this.t0, back = t - this.tPeak;
+        const rep = { n: this.reps.length + 1, t, rangeDeg: Math.round(rangeDeg), extreme: Math.round(this.extreme), reached,
+          up: goUp, down: back, fast: Math.min(goUp, back) < this.ex.minSec * 0.5 };
+        this.reps.push(rep); this.t0 = t; return rep;
+      }
+    }
+    return null;
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+
+</script>
+<script type="module">
+import { FilesetResolver, PoseLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const $ = (i) => document.getElementById(i);
+const v = $('v'), cv = $('c'), ctx = cv.getContext('2d');
+let facing = 'user', frames = 0, fpsT = performance.now(), landmarker = null, counter = null, lock = new SideLock(), running = false, setReps = [], lastT = -1, stream = null;
+
+for (const [k, e] of Object.entries(EXERCISES)) $('ex').add(new Option(e.ad, k));
+function setEx() { const e = EXERCISES[$('ex').value]; counter = new RepCounter(e); lock = new SideLock(); setReps = []; $('n').textContent = 0; $('cue').textContent = '';
+  $('hint').textContent = 'Kamera yönü: ' + e.view + ' görünüm; tüm vücut kadrajda, kamera sabit ve bel hizasında.'; }
+$('ex').onchange = setEx; setEx();
+
+async function ensureModel() {
+  if (landmarker) return;
+  $('status').innerHTML = '<small>Pose modeli yükleniyor (ilk açılışta internet gerekir)...</small>';
+  const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const opt = (d) => ({ baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate: d }, runningMode: "VIDEO", numPoses: 1 });
+  try { landmarker = await PoseLandmarker.createFromOptions(fs, opt("GPU")); }
+  catch (e) { landmarker = await PoseLandmarker.createFromOptions(fs, opt("CPU")); }
+  $('status').innerHTML = '<small>Model hazır. Görüntü cihazdan çıkmaz.</small>';
+}
+function stop() { running = false; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+$('cam').onclick = async () => {
+  try { await ensureModel(); stop(); v.srcObject = null;
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
+    v.srcObject = stream; await v.play(); start(); } catch (e) { $('status').innerHTML = '<small>Hata: ' + e.message + '</small>'; } };
+$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; $('flip').textContent = 'Kamera: ' + (facing === 'user' ? 'ön' : 'arka'); if (stream) $('cam').click(); };
+$('pick').onclick = () => $('file').click();
+$('file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return;
+  try { await ensureModel(); stop(); v.srcObject = null; v.src = URL.createObjectURL(f); v.loop = false; v.muted = true;
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('video açılamadı')); });
+    await analyzeFile(); }
+  catch (er) { $('status').innerHTML = '<small>Hata: ' + er.message + '</small>'; } };
+// Yüklenen video: kare kare analiz (saniyede 15 kare), cihaz hızından bağımsız
+async function analyzeFile() {
+  cv.width = v.videoWidth; cv.height = v.videoHeight; counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0;
+  v.pause(); running = true; const step = 1 / 15, dur = v.duration;
+  for (let t = 0; t <= dur && running; t += step) {
+    await new Promise((ok) => { v.onseeked = ok; v.currentTime = Math.min(t, dur - 0.001); });
+    processFrame(v.currentTime, t * 1000 + 1);
+    if (Math.round(t * 15) % 15 === 0) $('diag').textContent = 'Analiz: ' + Math.round((t / dur) * 100) + '%';
+  }
+  running = false; window.__done = true;
+  $('diag').textContent = 'Analiz bitti: ' + setReps.length + ' tekrar.';
+  $('cue').textContent = 'Video analizi bitti: ' + setReps.length + ' tekrar. Aşağıya efor, nefes ve ağrıyı yazıp kaydet.';
+}
+function start() { cv.width = v.videoWidth; cv.height = v.videoHeight; counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0; running = true; lastT = -1; requestAnimationFrame(loop); }
+
+const LINES = [[11,13],[13,15],[12,14],[14,16],[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+function loop() {
+  if (!running) return;
+  const tNow = v.currentTime;
+  if (v.readyState >= 2 && tNow !== lastT) { lastT = tNow; processFrame(performance.now() / 1000, performance.now()); }
+  (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(loop) : requestAnimationFrame(loop));
+}
+function processFrame(tNow, ts) {
+  {
+    const r = landmarker.detectForVideo(v, ts);
+    frames++; const nowP = performance.now(); if (nowP - fpsT > 1000) { $('diag').textContent = 'Tanı: ' + Math.round(frames * 1000 / (nowP - fpsT)) + ' kare/sn, vücut: ' + (r.landmarks?.length ? 'görünüyor' : 'yok'); frames = 0; fpsT = nowP; }
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const lm = r.landmarks?.[0];
+    if (lm) {
+      const e = EXERCISES[$('ex').value], aspect = v.videoWidth / v.videoHeight;
+      const side = lock.update(lm);
+      ctx.strokeStyle = '#a7f432'; ctx.lineWidth = 4; ctx.fillStyle = '#4cc9f0';
+      for (const [a, b] of LINES) { ctx.beginPath(); ctx.moveTo(lm[a].x * cv.width, lm[a].y * cv.height); ctx.lineTo(lm[b].x * cv.width, lm[b].y * cv.height); ctx.stroke(); }
+      const val = measure(e, lm, side, aspect), rep = counter.update(val, tNow);
+      const q = [LM.sh, LM.hip, LM.knee, LM.el].reduce((t, k) => t + (lm[k[side]]?.visibility ?? 0), 0) / 4;
+      $('pb').style.width = Math.min(100, counter.p * 100) + '%';
+      let cue = '';
+      const tilt = trunkTilt(lm[LM.hip[side]], lm[LM.sh[side]], aspect);
+      if (q < 0.5) cue = 'Eklemler net görünmüyor: kamerayı ' + e.view + ' tarafa al, ışığı artır';
+      for (const [kind, lim, msg] of e.cues) if ((kind === 'trunk' && tilt > lim) || (kind === 'over' && val > lim)) cue = msg;
+      if (rep) { setReps.push(rep); $('n').textContent = setReps.length;
+        cue = cue || (rep.fast ? 'Daha yavaş: en az ' + e.minSec.toFixed(1) + ' sn kontrollü yap' : 'Tekrar ' + rep.n + ': ' + rep.rangeDeg + '° hareket' + (rep.reached ? ', hedef açıya ulaştın' : ', hedef açıya ulaşmadın (sorun değil, zorlamadan)')); }
+      if (cue) $('cue').textContent = cue;
+      ctx.fillStyle = '#fff'; ctx.font = '28px sans-serif'; ctx.fillText(Math.round(val) + '°', 12, 36);
+    } else { $('cue').textContent = 'Vücut görünmüyor: tüm vücudu kadraja al'; }
+  }
+}
+$('fin').onclick = () => { stop(); $('cue').textContent = 'Set bitti: ' + setReps.length + ' tekrar. Aşağıya efor, nefes ve ağrıyı yazıp kaydet.'; };
+
+const KEY = 'egzersiz_log_v1';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function render() { const L = load(); $('log').innerHTML = '<tr><th>Tarih</th><th>Hareket</th><th>Tekrar</th><th>Yük</th><th>RPE</th><th>Borg</th><th>Ağrı</th></tr>' +
+  L.slice().reverse().slice(0, 30).map(r => '<tr>' + [r.tarih, r.hareket, r.tekrar, r.yuk, r.rpe, r.borg, r.agri].map(x => '<td>' + esc(x) + '</td>').join('') + '</tr>').join(''); }
+$('save').onclick = () => { const L = load(); const e = EXERCISES[$('ex').value];
+  L.push({ tarih: new Date().toLocaleString('tr-TR'), hareket: e.ad, tekrar: setReps.length, yuk: $('load').value, rpe: $('rpe').value, borg: $('borg').value, agri: $('pain').value, not: $('note').value,
+    hizli_tekrar: setReps.filter(r => r.fast).length, hedefe_ulasan: setReps.filter(r => r.reached).length, ort_hareket_derece: setReps.length ? Math.round(setReps.reduce((a, r) => a + r.rangeDeg, 0) / setReps.length) : 0 });
+  localStorage.setItem(KEY, JSON.stringify(L)); render(); setReps = []; counter.reset(); $('n').textContent = 0;
+  if (Number($('pain').value) >= 4) $('cue').textContent = 'Ağrı yüksek yazıldı: hekime/fizyoterapiste haber ver, bir sonraki seti yapma.'; };
+function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
+$('json').onclick = () => dl('egzersiz-kayit.json', JSON.stringify(load(), null, 1), 'application/json');
+$('csv').onclick = () => { const L = load(); if (!L.length) return; const k = Object.keys(L[0]); dl('egzersiz-kayit.csv', '\ufeff' + [k.join(';')].concat(L.map(r => k.map(x => String(r[x] ?? '').replace(/;/g, ',')).join(';'))).join('\n'), 'text/csv'); };
+$('clr').onclick = () => { if (confirm('Tüm kayıtlar silinsin mi?')) { localStorage.removeItem(KEY); render(); } };
+render();
+window.__app = { ensureModel, get reps() { return setReps; } };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></body></html>
