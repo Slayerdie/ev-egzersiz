@@ -24,7 +24,9 @@ const EXERCISES = {
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'down', target: 110, minAmp: 20, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a),
-    cues: [['trunk', 55, 'Gövde çok öne eğildi, göğsü dik tut']] },
+    cues: [['trunk', 60, 'Gövde çok öne eğildi, göğsü dik tut']],
+    // 13.12 kaydı: 15–20 sn arası gövde 82° öne eğildi, diz yalnız ~135° büküldü (kemik erimesinde kaçınılacak hareket). Normal tekrarlarda eğim 24–57°; eşik 60°.
+    form: { aux: (l, s, a) => trunkTilt(l[LM.hip[s]], l[LM.sh[s]], a), bad: (r) => r.auxMax > 60, msg: 'Öne eğildin. Göğsün dik, kalçanı geriye gönder.' } },
   hinge: { ad: 'Kalça menteşesi (çubuk/bant)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Dik dur, süpürge sapı sırtında: baş, sırt ve kuyruk sokumu değsin', 'Dizler hafif bükülü, kalçayı geriye iterek öne eğil', 'Sırt düz kalsın, çubuk sırttan ayrılmasın', 'Kalçayı sıkarak dikleş'],
     links: [['ROS seviye 2: bantlı kalça menteşesi, basamak (YouTube)', 'https://www.youtube.com/watch?v=08pMuPjGpUI']],
     view: 'yan', dir: 'down', target: 120, minAmp: 25, minSec: 1.2,
@@ -41,7 +43,10 @@ const EXERCISES = {
   press: { ad: 'Omuz press (bant/hafif dambıl)', vertex: 'el', need: ['sh','el','wr'], steps: ['Ayakta dur, yanında tutunacak destek olsun; bant ayak altında', 'Eller omuz hizasında başla', 'Kolları yukarı it, beli öne itme', 'Yavaşça indir; ağrı olursa bırak'],
     links: [['Destekli ayakta bantlı omuz press (patient.info)', 'https://patient.info/video/supported-standing-banded-overhead-press']],
     view: 'yan', dir: 'up', target: 160, minAmp: 40, minSec: 1.0,
-    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
+    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [],
+    // 13.12 kaydı: kol baş üstüne çıkmadan önde açılıp bükülüyordu (press değil, curl'e benzer). Kol en açık anında bilek omuzdan gövde boyunun en az %30'u yukarıda olmalı.
+    form: { aux: (l, s, a) => { const sh = l[LM.sh[s]], wr = l[LM.wr[s]], hp = l[LM.hip[s]]; const tl = Math.hypot((sh.x - hp.x) * a, sh.y - hp.y) || 1; return (sh.y - wr.y) / tl; },
+      bad: (r) => !(r.auxAtPeak > 0.3), msg: 'Kolu baş üstüne it. Önde değil, yukarıda bitir.', noReach: true } },
   lateral: { ad: 'Yana kol kaldırma', vertex: 'sh', need: ['hip','sh','el'], steps: ['Bant ayak altında, uçları elde', 'Kolları yana, omuz hizasına kadar kaldır', 'Omuz hizasını geçme, yavaş indir', 'Kaburgada ağrı olursa bırak'],
     links: [],
     view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
@@ -136,12 +141,18 @@ class SideLock {
 class RepCounter {
   constructor(ex) { this.ex = ex; this.reset(); }
   reset() { this.reps = []; this.state = 'rest'; this.buf = []; this.win = []; this.ema = null; this.lo = Infinity; this.hi = -Infinity;
-    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; this.tRest = null; this.lastV = null; this.lastT = null; this.spikes = 0; }
-  update(v, t) {
+    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; this.tRest = null; this.lastV = null; this.lastT = null; this.spikes = 0; this.spikeT0 = null; this.raw = []; this.rejected = 0; this.auxMax = null; }
+  update(v, t, aux) {
     if (!isFinite(v)) return null;
-    // sıçrama kapısı: fiziksel olarak imkânsız hız (>320 birim/sn) tek karelik hatadır, yok say (13.12 iPhone kaydı: 168→52→171)
-    if (this.lastV != null && this.lastT != null && t > this.lastT) { const sp = Math.abs(v - this.lastV) / (t - this.lastT); if (sp > 320 && Math.abs(v - this.lastV) > 35) { this.spikes = (this.spikes || 0) + 1; if (this.spikes < 3) return null; } }
-    this.spikes = 0; this.lastV = v; this.lastT = t;
+    // Aykırı değer kapısı (iki katman, 0,7 sn'ye kadar süren sıçramaları atar):
+    //  1) hız: fiziksel olarak imkânsız sıçrama (>320°/sn ve >35°) — 13.12 kayıtları: 168→52→171, omuz press'te 45→167→150→54
+    //  2) Hampel: son 5 kabul edilen değerin ortancasından 4,5 MAD (en az 70°) uzaktaysa
+    let bad = false;
+    if (this.lastV != null && this.lastT != null && t > this.lastT) { const sp = Math.abs(v - this.lastV) / (t - this.lastT); if (sp > 320 && Math.abs(v - this.lastV) > 35) bad = true; }
+    if (!bad && this.raw.length >= 5) { const s = [...this.raw].sort((a, b) => a - b), m = s[2], mad = [...this.raw].map(y => Math.abs(y - m)).sort((a, b) => a - b)[2];
+      if (Math.abs(v - m) > Math.max(70, 4.5 * 1.4826 * mad) && Math.abs(v - this.lastV) > 35) bad = true; }
+    if (bad) { if (this.spikeT0 == null) this.spikeT0 = t; if (t - this.spikeT0 < 0.7) { this.spikes++; return null; } }
+    this.spikeT0 = null; this.spikes = 0; this.lastV = v; this.lastT = t; this.raw.push(v); if (this.raw.length > 5) this.raw.shift();
     this.buf.push(v); if (this.buf.length > 3) this.buf.shift();
     const med = [...this.buf].sort((a, b) => a - b)[Math.floor(this.buf.length / 2)];   // tek kare sıçramalarını atar
     this.ema = this.ema == null ? med : this.ema * 0.6 + med * 0.4;
@@ -155,21 +166,36 @@ class RepCounter {
       // başlangıç duruşuna yakınken zamanı tut (tekrar süresi buradan ölçülür)
       const restEnd = up ? this.lo : this.hi;
       if (this.tRest == null || Math.abs(x - restEnd) <= this.ex.minAmp * 0.25) this.tRest = t;
-      if (this.p >= (this.ex.activeP || 0.6) && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; this.t0 = this.tRest; }
+      if (this.p >= (this.ex.activeP || 0.6) && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; this.t0 = this.tRest; this.auxMax = aux ?? null; this.auxAtPeak = aux ?? null; }
     } else {
-      if (up ? x > this.extreme : x < this.extreme) { this.extreme = x; this.tPeak = t; }
+      if (up ? x > this.extreme : x < this.extreme) { this.extreme = x; this.tPeak = t; this.auxAtPeak = aux ?? this.auxAtPeak; }
+      if (aux != null && (this.auxMax == null || aux > this.auxMax)) this.auxMax = aux;
       if (this.p <= 0.3) {
         this.state = 'rest';
+        // geçerlilik: bu hareketlerde 0,45 sn'den kısa tam tekrar fiziksel değildir (iskelet titremesi) — sayılmaz
+        if (t - this.t0 < 0.45) { this.rejected++; this.tRest = t; return null; }
         const rangeDeg = Math.abs(this.extreme - (up ? this.lo : this.hi));
         const reached = this.ex.targetRel != null ? rangeDeg >= this.ex.targetRel : (up ? this.extreme >= this.ex.target : this.extreme <= this.ex.target);
         const goUp = this.tPeak - this.t0, back = t - this.tPeak, total = t - this.t0;
         const rep = { n: this.reps.length + 1, t, tStart: this.t0, rangeDeg: Math.round(rangeDeg), extreme: Math.round(this.extreme), reached,
-          up: goUp, down: back, total, fast: total < (this.ex.minRep || 2.0) * 0.6 };
+          up: goUp, down: back, total, fast: total < (this.ex.minRep || 2.0) * 0.6, auxMax: this.auxMax, auxAtPeak: this.auxAtPeak };
         this.reps.push(rep); this.tRest = t; return rep;
       }
     }
     return null;
   }
+}
+
+function pickPose(list, prev) {
+  if (!list || !list.length) return { lm: null, c: prev || null };
+  const info = list.map((l) => { const cx = (l[23].x + l[24].x + l[11].x + l[12].x) / 4, cy = (l[23].y + l[24].y + l[11].y + l[12].y) / 4;
+    const size = Math.hypot((l[11].x + l[12].x - l[23].x - l[24].x) / 2, (l[11].y + l[12].y - l[23].y - l[24].y) / 2); return { l, c: [cx, cy], size }; });
+  // Önce kameraya yakın (gövdesi en az en büyüğün %70'i olan) kişiler; aralarından öncekine en yakını.
+  // 13.12 kaydında arka planda ikinci kişi 751 karenin 631'inde görüldü; yalnız uzaklığa bakmak öne eğilince yanlış kişiye geçiyordu.
+  const mx = Math.max(...info.map(i => i.size)), cand = info.filter(i => i.size >= 0.7 * mx);
+  let best = cand.reduce((a, b) => (b.size > a.size ? b : a));
+  if (prev && cand.length > 1) best = cand.reduce((a, b) => (Math.hypot(b.c[0] - prev[0], b.c[1] - prev[1]) < Math.hypot(a.c[0] - prev[0], a.c[1] - prev[1]) ? b : a));
+  return { lm: best.l, c: best.c };
 }
 
 // Kadraj kontrolü: hareket için gereken eklemler görünüyor ve kadrajın içinde mi?
@@ -374,4 +400,4 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { pickPose, legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };

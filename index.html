@@ -27,6 +27,26 @@ small{color:#8b99a8}
 #demoBox{background:#1b2027;border-radius:12px;padding:10px 12px;margin:8px 0 12px}
 #animWrap{position:relative;margin:2px 0 8px}#anim{width:100%;height:230px;display:block;background:radial-gradient(ellipse at 50% 85%,#16314f 0,#0c1118 70%);border-radius:12px}#animLbl{position:absolute;left:10px;top:8px;font-weight:700;color:#cfe3ff;text-shadow:0 1px 3px #000}
 #said{position:absolute;left:50%;transform:translateX(-50%);bottom:110px;max-width:92%;background:rgba(0,0,0,.72);color:#fff;font-size:20px;font-weight:700;padding:8px 14px;border-radius:14px;text-align:center;z-index:6}
+#settings,#manual{background:#121821;border-radius:12px;padding:8px 12px;margin:8px 0}#settings>summary,#manual>summary{cursor:pointer;font-weight:600;padding:4px 0}
+#settings #tools{margin-top:8px}
+/* seans kontrol rayı: dikeyde altta, yatayda sağda; öğeler üst üste binmez */
+#rail{display:contents}
+body.session #rail{--rw:clamp(240px,34vw,400px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;position:absolute;left:0;right:0;bottom:0;z-index:4;
+  padding:28px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(5,8,12,.94) 60%,rgba(5,8,12,0));pointer-events:none}
+body.session #rail>*{position:static!important;transform:none!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;pointer-events:auto;margin:0}
+body.session #rail>#ovc,body.session #rail>#said{max-width:40ch;text-align:center}
+body.session #rail>#said{display:none!important}
+body.session #rail>#ovn{font-size:clamp(56px,11vh,110px)}
+body.session #rail>#go{font-size:24px;padding:14px 40px}
+@media (orientation:landscape){
+  body.session #rail{top:0;left:auto;width:var(--rw);justify-content:center;background:rgba(5,8,12,.95);border-left:1px solid #1d3550;
+    padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) 16px}
+  body.session .stage video,body.session .stage canvas{width:calc(100% - clamp(240px,34vw,400px))!important}
+  body.session #sTop{right:calc(clamp(240px,34vw,400px) + 10px)}
+  body.session #count{right:clamp(240px,34vw,400px)}
+  body.session #hr{right:calc(clamp(240px,34vw,400px) + 14px)}
+  body.session #rail>#ovn{font-size:clamp(56px,22vh,120px)}
+}
 #demoBox summary{cursor:pointer;padding:2px 0 6px}#steps{margin:0 0 8px;padding-left:20px;line-height:1.45}
 #demo{width:100%;max-height:60vh;border-radius:10px;background:#000;margin:6px 0}
 #links a{color:#4cc9f0;display:block;margin:4px 0}
@@ -80,17 +100,18 @@ body.session #phase{display:none!important}
 .sform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sform label{font-size:12px;color:#9fb0c3}.sform input{width:100%}
 .sbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;position:sticky;bottom:0;background:#0b1118;padding:8px 0}.sbtn button{flex:1;min-width:140px;min-height:52px}
 </style></head><body>
-<header><b>Tedavi değildir.</b> İlaç tedavisine destek amaçlı kas çalışmasıdır; hareket, yük ve sıklık kararı hekime aittir. Ağrı, baş dönmesi, nefes darlığı, morarma veya kanama olursa <b>dur</b> ve hekimine haber ver. Nefesini tutma. Görüntü cihazdan çıkmaz.</header>
+<header><b>Tedavi değildir.</b> Hareket, yük ve sıklık kararı hekimindir. Ağrı, baş dönmesi, nefes darlığı, morarma ya da kanama olursa <b>dur</b>. Nefesini tutma. Görüntü telefondan çıkmaz.</header>
 <main>
 <div class="row">
  <select id="ex"></select>
  <button id="cam" class="p">Kamerayı aç</button>
  <button id="guide" class="p" type="button" hidden>▶ Sesli başlat</button>
+</div>
+<details id="settings"><summary>⚙ Ayarlar · ses, kamera, nabız</summary>
+<div id="tools">
  <button id="flip" type="button">Kamera: ön</button>
  <button id="wide" type="button" hidden>Geniş açı</button>
- <label class="row" style="margin:0"><button id="pick" type="button">Video seç</button><input id="file" type="file" accept="video/*" hidden></label>
-</div>
-<div id="tools">
+ <label class="row" style="margin:0"><button id="pick" type="button">Kayıtlı videoyu analiz et</button><input id="file" type="file" accept="video/*" hidden></label>
  <label><input type="checkbox" id="optVoice" checked> Sesli rehber</label>
  <label><input type="checkbox" id="optCmd" checked> Sesli komut</label>
  <label><input type="checkbox" id="optRec" checked> Seti videoya kaydet</label>
@@ -101,6 +122,7 @@ body.session #phase{display:none!important}
  <details id="voiceHelp"><summary><small id="voiceName">Ses: –</small></summary><small>Ses anlaşılmıyorsa iPhone'da <b>Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler → Türkçe</b> bölümünden <b>Yelda (Gelişmiş)</b> sesini indir; uygulama en iyi Türkçe sesi kendisi seçer. Telefonun sessiz anahtarı kapalı, ses düzeyi açık olsun.</small></details>
  <label>Nabız üst sınırı <input id="hrMax" type="number" min="60" max="220" placeholder="hekimin verdiği" style="width:120px"></label>
 </div>
+</details>
 <div id="iosBar" hidden style="background:#3a2f10;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px">📌 <b>iPhone:</b> Kayıtların ve set videolarının silinmemesi için Safari'de <b>Paylaş → Ana Ekrana Ekle</b> de ve uygulamayı ana ekrandaki simgeden aç.</div>
 <small id="hint"></small>
 <details id="demoBox" open><summary><b>Nasıl yapılır</b> <small>(dokun: aç/kapat)</small></summary>
@@ -110,13 +132,14 @@ body.session #phase{display:none!important}
  <small id="demoMsg">Yukarıdaki animasyon uygulamanın içinde gömülü, hiç silinmez. Kendi eklediğin videolar yalnız bu telefonda saklanır; Safari ile ana ekran simgesi ayrı depolama kullanır.</small>
  <div id="links"></div></details>
 <div id="frame"></div>
-<div class="stage" id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="sTop"><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button id="sFin" class="glass air" type="button">■ Seti bitir</button><span class="pill" id="sLbl">SET 1</span></div><div style="display:flex;gap:6px"><button id="sHand" class="glass ghost" type="button">✋ El</button><button id="sClose" class="glass ghost air" type="button">✕</button></div></div><span class="pill" id="sStat">HAZIRLIK</span><div id="count" hidden></div><div id="ovn">0</div><div id="ovc"></div><div id="hr" hidden></div><div id="phase" hidden></div><div id="said" hidden></div><button id="go" class="air" type="button" hidden>Başla</button></div>
+<div class="stage" id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="sTop"><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button id="sFin" class="glass air" type="button">■ Seti bitir</button><span class="pill" id="sLbl">SET 1</span></div><div style="display:flex;gap:6px"><button id="sHand" class="glass ghost" type="button">✋ El</button><button id="sClose" class="glass ghost air" type="button">✕</button></div></div><div id="count" hidden></div><div id="hr" hidden></div><div id="phase" hidden></div><div id="rail"><div id="said" hidden></div><div id="ovc"></div><button id="go" class="air" type="button" hidden>Başla</button><span class="pill" id="sStat">HAZIRLIK</span><div id="ovn">0</div></div></div>
 <div class="hud"><div><div class="big" id="n">0</div><small>tekrar</small></div>
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
 <div id="status"><small>Model henüz yüklenmedi.</small></div>
-<small id="diag"></small> <small style="opacity:.6">· Sürüm v12 (kalça · diz · ayak hareketleri)</small>
-<h3>Set kaydı</h3>
+<small id="diag"></small> <small style="opacity:.6">· Sürüm v13 (sağlam sayım, form denetimi, yatay ekran)</small>
+<h3>Geçmiş setler</h3>
+<details id="manual"><summary>Elle set ekle (kamera olmadan)</summary>
 <div class="f">
  <div><label>Bant / ağırlık</label><input id="load" list="bands" placeholder="seç ya da yaz"><datalist id="bands"><option value="Sarı bant · USR Superloop X-Light · 3,3–12 kg"><option value="Bantsız (vücut ağırlığı)"><option value="Süpürge sapı"></datalist></div>
  <div><label>Efor (RPE 0-10)</label><input id="rpe" type="number" min="0" max="10"></div>
@@ -126,7 +149,8 @@ body.session #phase{display:none!important}
  <div><label>Nabız maks. (saatten)</label><input id="hrMaxIn" type="number" min="30" max="230"></div>
  <div style="grid-column:span 3"><label>Not</label><input id="note"></div>
 </div>
-<div class="row"><button id="save" class="p">Seti kaydet</button><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="imp" type="button">Yedek yükle (JSON)</button><input id="impFile" type="file" accept="application/json,.json" hidden><button id="clr" class="d">Kayıtları sil</button></div>
+<div class="row"><button id="save" class="p">Seti kaydet</button></div></details>
+<div class="row"><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="imp" type="button">Yedek yükle (JSON)</button><input id="impFile" type="file" accept="application/json,.json" hidden><button id="clr" class="d">Kayıtları sil</button></div>
 <small id="saveMsg"></small>
 <table id="log"></table>
 <small>Kayıtlar ve set videoları yalnız bu telefonun tarayıcısında durur (sunucuya gitmez). Uygulamanın verisini silersen ya da tarayıcı verisini temizlersen kaybolur; düzenli CSV/JSON indir.</small>
@@ -182,7 +206,9 @@ const EXERCISES = {
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'down', target: 110, minAmp: 20, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a),
-    cues: [['trunk', 55, 'Gövde çok öne eğildi, göğsü dik tut']] },
+    cues: [['trunk', 60, 'Gövde çok öne eğildi, göğsü dik tut']],
+    // 13.12 kaydı: 15–20 sn arası gövde 82° öne eğildi, diz yalnız ~135° büküldü (kemik erimesinde kaçınılacak hareket). Normal tekrarlarda eğim 24–57°; eşik 60°.
+    form: { aux: (l, s, a) => trunkTilt(l[LM.hip[s]], l[LM.sh[s]], a), bad: (r) => r.auxMax > 60, msg: 'Öne eğildin. Göğsün dik, kalçanı geriye gönder.' } },
   hinge: { ad: 'Kalça menteşesi (çubuk/bant)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Dik dur, süpürge sapı sırtında: baş, sırt ve kuyruk sokumu değsin', 'Dizler hafif bükülü, kalçayı geriye iterek öne eğil', 'Sırt düz kalsın, çubuk sırttan ayrılmasın', 'Kalçayı sıkarak dikleş'],
     links: [['ROS seviye 2: bantlı kalça menteşesi, basamak (YouTube)', 'https://www.youtube.com/watch?v=08pMuPjGpUI']],
     view: 'yan', dir: 'down', target: 120, minAmp: 25, minSec: 1.2,
@@ -199,7 +225,10 @@ const EXERCISES = {
   press: { ad: 'Omuz press (bant/hafif dambıl)', vertex: 'el', need: ['sh','el','wr'], steps: ['Ayakta dur, yanında tutunacak destek olsun; bant ayak altında', 'Eller omuz hizasında başla', 'Kolları yukarı it, beli öne itme', 'Yavaşça indir; ağrı olursa bırak'],
     links: [['Destekli ayakta bantlı omuz press (patient.info)', 'https://patient.info/video/supported-standing-banded-overhead-press']],
     view: 'yan', dir: 'up', target: 160, minAmp: 40, minSec: 1.0,
-    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
+    metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [],
+    // 13.12 kaydı: kol baş üstüne çıkmadan önde açılıp bükülüyordu (press değil, curl'e benzer). Kol en açık anında bilek omuzdan gövde boyunun en az %30'u yukarıda olmalı.
+    form: { aux: (l, s, a) => { const sh = l[LM.sh[s]], wr = l[LM.wr[s]], hp = l[LM.hip[s]]; const tl = Math.hypot((sh.x - hp.x) * a, sh.y - hp.y) || 1; return (sh.y - wr.y) / tl; },
+      bad: (r) => !(r.auxAtPeak > 0.3), msg: 'Kolu baş üstüne it. Önde değil, yukarıda bitir.', noReach: true } },
   lateral: { ad: 'Yana kol kaldırma', vertex: 'sh', need: ['hip','sh','el'], steps: ['Bant ayak altında, uçları elde', 'Kolları yana, omuz hizasına kadar kaldır', 'Omuz hizasını geçme, yavaş indir', 'Kaburgada ağrı olursa bırak'],
     links: [],
     view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
@@ -294,12 +323,18 @@ class SideLock {
 class RepCounter {
   constructor(ex) { this.ex = ex; this.reset(); }
   reset() { this.reps = []; this.state = 'rest'; this.buf = []; this.win = []; this.ema = null; this.lo = Infinity; this.hi = -Infinity;
-    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; this.tRest = null; this.lastV = null; this.lastT = null; this.spikes = 0; }
-  update(v, t) {
+    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; this.tRest = null; this.lastV = null; this.lastT = null; this.spikes = 0; this.spikeT0 = null; this.raw = []; this.rejected = 0; this.auxMax = null; }
+  update(v, t, aux) {
     if (!isFinite(v)) return null;
-    // sıçrama kapısı: fiziksel olarak imkânsız hız (>320 birim/sn) tek karelik hatadır, yok say (13.12 iPhone kaydı: 168→52→171)
-    if (this.lastV != null && this.lastT != null && t > this.lastT) { const sp = Math.abs(v - this.lastV) / (t - this.lastT); if (sp > 320 && Math.abs(v - this.lastV) > 35) { this.spikes = (this.spikes || 0) + 1; if (this.spikes < 3) return null; } }
-    this.spikes = 0; this.lastV = v; this.lastT = t;
+    // Aykırı değer kapısı (iki katman, 0,7 sn'ye kadar süren sıçramaları atar):
+    //  1) hız: fiziksel olarak imkânsız sıçrama (>320°/sn ve >35°) — 13.12 kayıtları: 168→52→171, omuz press'te 45→167→150→54
+    //  2) Hampel: son 5 kabul edilen değerin ortancasından 4,5 MAD (en az 70°) uzaktaysa
+    let bad = false;
+    if (this.lastV != null && this.lastT != null && t > this.lastT) { const sp = Math.abs(v - this.lastV) / (t - this.lastT); if (sp > 320 && Math.abs(v - this.lastV) > 35) bad = true; }
+    if (!bad && this.raw.length >= 5) { const s = [...this.raw].sort((a, b) => a - b), m = s[2], mad = [...this.raw].map(y => Math.abs(y - m)).sort((a, b) => a - b)[2];
+      if (Math.abs(v - m) > Math.max(70, 4.5 * 1.4826 * mad) && Math.abs(v - this.lastV) > 35) bad = true; }
+    if (bad) { if (this.spikeT0 == null) this.spikeT0 = t; if (t - this.spikeT0 < 0.7) { this.spikes++; return null; } }
+    this.spikeT0 = null; this.spikes = 0; this.lastV = v; this.lastT = t; this.raw.push(v); if (this.raw.length > 5) this.raw.shift();
     this.buf.push(v); if (this.buf.length > 3) this.buf.shift();
     const med = [...this.buf].sort((a, b) => a - b)[Math.floor(this.buf.length / 2)];   // tek kare sıçramalarını atar
     this.ema = this.ema == null ? med : this.ema * 0.6 + med * 0.4;
@@ -313,21 +348,36 @@ class RepCounter {
       // başlangıç duruşuna yakınken zamanı tut (tekrar süresi buradan ölçülür)
       const restEnd = up ? this.lo : this.hi;
       if (this.tRest == null || Math.abs(x - restEnd) <= this.ex.minAmp * 0.25) this.tRest = t;
-      if (this.p >= (this.ex.activeP || 0.6) && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; this.t0 = this.tRest; }
+      if (this.p >= (this.ex.activeP || 0.6) && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; this.t0 = this.tRest; this.auxMax = aux ?? null; this.auxAtPeak = aux ?? null; }
     } else {
-      if (up ? x > this.extreme : x < this.extreme) { this.extreme = x; this.tPeak = t; }
+      if (up ? x > this.extreme : x < this.extreme) { this.extreme = x; this.tPeak = t; this.auxAtPeak = aux ?? this.auxAtPeak; }
+      if (aux != null && (this.auxMax == null || aux > this.auxMax)) this.auxMax = aux;
       if (this.p <= 0.3) {
         this.state = 'rest';
+        // geçerlilik: bu hareketlerde 0,45 sn'den kısa tam tekrar fiziksel değildir (iskelet titremesi) — sayılmaz
+        if (t - this.t0 < 0.45) { this.rejected++; this.tRest = t; return null; }
         const rangeDeg = Math.abs(this.extreme - (up ? this.lo : this.hi));
         const reached = this.ex.targetRel != null ? rangeDeg >= this.ex.targetRel : (up ? this.extreme >= this.ex.target : this.extreme <= this.ex.target);
         const goUp = this.tPeak - this.t0, back = t - this.tPeak, total = t - this.t0;
         const rep = { n: this.reps.length + 1, t, tStart: this.t0, rangeDeg: Math.round(rangeDeg), extreme: Math.round(this.extreme), reached,
-          up: goUp, down: back, total, fast: total < (this.ex.minRep || 2.0) * 0.6 };
+          up: goUp, down: back, total, fast: total < (this.ex.minRep || 2.0) * 0.6, auxMax: this.auxMax, auxAtPeak: this.auxAtPeak };
         this.reps.push(rep); this.tRest = t; return rep;
       }
     }
     return null;
   }
+}
+
+function pickPose(list, prev) {
+  if (!list || !list.length) return { lm: null, c: prev || null };
+  const info = list.map((l) => { const cx = (l[23].x + l[24].x + l[11].x + l[12].x) / 4, cy = (l[23].y + l[24].y + l[11].y + l[12].y) / 4;
+    const size = Math.hypot((l[11].x + l[12].x - l[23].x - l[24].x) / 2, (l[11].y + l[12].y - l[23].y - l[24].y) / 2); return { l, c: [cx, cy], size }; });
+  // Önce kameraya yakın (gövdesi en az en büyüğün %70'i olan) kişiler; aralarından öncekine en yakını.
+  // 13.12 kaydında arka planda ikinci kişi 751 karenin 631'inde görüldü; yalnız uzaklığa bakmak öne eğilince yanlış kişiye geçiyordu.
+  const mx = Math.max(...info.map(i => i.size)), cand = info.filter(i => i.size >= 0.7 * mx);
+  let best = cand.reduce((a, b) => (b.size > a.size ? b : a));
+  if (prev && cand.length > 1) best = cand.reduce((a, b) => (Math.hypot(b.c[0] - prev[0], b.c[1] - prev[1]) < Math.hypot(a.c[0] - prev[0], a.c[1] - prev[1]) ? b : a));
+  return { lm: best.l, c: best.c };
 }
 
 // Kadraj kontrolü: hareket için gereken eklemler görünüyor ve kadrajın içinde mi?
@@ -532,7 +582,7 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { pickPose, legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
 
 </script>
 <script type="module">
@@ -557,6 +607,7 @@ function savePrefs() { try { localStorage.setItem('egz_prefs', JSON.stringify(pr
   for (const [gk, gl] of GR) { const og = document.createElement('optgroup'); og.label = gl;
     for (const [k, e] of Object.entries(EXERCISES)) { const grp = e.grp || (KDZ0.includes(k) ? 'kdz' : DEN0.includes(k) ? 'den' : 'ust'); if (grp === gk) og.appendChild(new Option(e.ad, k)); }
     $('ex').appendChild(og); } }
+let personC = null, formErrN = 0;
 let vm = new ViewMeter(9), viewStat = { yan: 0, 'ön': 0 }, goWarnAt = 0;
 let holdT = null, guidedStop = false, guidedResult = null;
 function setEx() { const e = EXERCISES[$('ex').value], kind = e.kind || 'reps'; counter = kind === 'reps' ? new RepCounter(e) : { reset() {}, p: 0 }; holdT = kind === 'hold' ? new HoldTimer(e) : null; guidedResult = null;
@@ -565,7 +616,7 @@ function setEx() { const e = EXERCISES[$('ex').value], kind = e.kind || 'reps'; 
   document.querySelector('.hud small').textContent = kind === 'reps' ? 'tekrar' : 'saniye';
   if (kind === 'guided') { $('hint').textContent = 'Kamera gerekmez. "Sesli başlat"a bas; telefon sesli olarak saydırır. Telefonun sesi açık olsun.'; return; }
   if (kind === 'hold') { $('hint').textContent = 'Kamera önden görsün, tüm vücudun kadrajda olsun. Mutlaka bir sandalye ya da tezgâhın yanında dur. Ayak kalkınca süre sayılır, inince durur.'; return; }
-  $('hint').textContent = 'Kamera yönü: ' + e.view + ' görünüm. Telefonu bel hizasına, yaklaşık 2–3 metreye koy; sığmazsan yatay çevir. Kamera açılınca sesli olarak yönlendiririm; pozisyon tamam olunca "başla" de ya da Başla düğmesine bas.'; }
+  $('hint').textContent = 'Telefonu bel hizasına, 2–3 m uzağa koy; ' + (e.view === 'yan' ? 'telefona yan dur' : e.view === 'ön' ? 'telefona önden dur' : 'tüm vücudun görünsün') + '. Kamera açılınca seni sesle yönlendiririm.'; }
 $('ex').onchange = () => { setEx(); showDemo(); animKick(); }; setEx();
 new MutationObserver(() => { $('ovn').textContent = $('n').textContent; }).observe($('n'), { childList: true, characterData: true, subtree: true });
 new MutationObserver(() => { $('ovc').textContent = $('cue').textContent; }).observe($('cue'), { childList: true, characterData: true, subtree: true });
@@ -704,7 +755,7 @@ async function ensureModel() {
   if (landmarker) return;
   $('status').innerHTML = '<small>Pose modeli yükleniyor (ilk açılışta internet gerekir)...</small>';
   const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-  const opt = (d) => ({ baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate: d }, runningMode: "VIDEO", numPoses: 1 });
+  const opt = (d) => ({ baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate: d }, runningMode: "VIDEO", numPoses: 2 });
   try { landmarker = await PoseLandmarker.createFromOptions(fs, opt("GPU")); }
   catch (e) { landmarker = await PoseLandmarker.createFromOptions(fs, opt("CPU")); }
   $('status').innerHTML = '<small>Model hazır. Görüntü cihazdan çıkmaz.</small>';
@@ -720,7 +771,7 @@ $('cam').onclick = async () => {
 function startPrep() {
   document.body.classList.add('session'); $('stage').classList.toggle('mirror', facing === 'user'); $('sLbl').textContent = 'SET ' + setNo() + ' · ' + EXERCISES[$('ex').value].ad.toUpperCase();
   $('sFin').textContent = '✕ Vazgeç'; stat('HAZIRLIK · pozisyon al'); series = [];
-  cv.width = v.videoWidth; cv.height = v.videoHeight; vm.reset(); mode = 'hazirlik'; gate = new ReadyGate(2); lastAdvice = ''; readyAsked = false;
+  cv.width = v.videoWidth; cv.height = v.videoHeight; vm.reset(); personC = null; mode = 'hazirlik'; gate = new ReadyGate(2); lastAdvice = ''; readyAsked = false;
   counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0; $('go').hidden = false; phase('Hazırlık: pozisyon al');
   $('cue').textContent = 'Pozisyon al. Gereken eklemler yeşil olunca başlayabiliriz.';
   { const e0 = EXERCISES[$('ex').value]; say(e0.view === 'yan' ? 'Telefona yan dur. Tüm vücudun görünsün.' : e0.view === 'ön' ? 'Telefona önden dur. Tüm vücudun görünsün.' : 'Pozisyon al.', { urgent: true }); } running = true; lastT = -1; cmdSync(); requestAnimationFrame(loop);
@@ -735,7 +786,7 @@ function onReady() {
 async function beginSet() {
   if (mode !== 'hazirlik') return; clearTimeout(autoTimer); $('go').hidden = true;
   mode = 'countdown'; say('Üç. İki. Bir. Başla.', { urgent: true }); await countdown(3);
-  viewStat = { yan: 0, 'ön': 0 }; counter.reset(); if (holdT) { holdT.reset(); holdT.said = 0; } lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
+  viewStat = { yan: 0, 'ön': 0 }; formErrN = 0; counter.reset(); if (holdT) { holdT.reset(); holdT.said = 0; } lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
   $('cue').textContent = 'Başla. Bitince "dur" de ya da Seti bitir.'; lastFrameAt = performance.now(); setTimeout(() => { if (mode === 'set') { startRec(); if (v.paused) v.play().catch(() => {}); } }, 600); cmdSync();
 }
 $('go').onclick = () => { if (mode !== 'hazirlik') return; const e = EXERCISES[$('ex').value], vk = vm.kind();
@@ -885,7 +936,7 @@ function showSummary() {
   $('sumReach').textContent = S.n ? (e.targetRel != null ? 'Yeterli harekete (≥' + e.targetRel + (e.unit || '°') + ') ulaşan: ' : 'Hedef açıya (' + e.target + '°) ulaşan: ') + S.reached + '/' + S.n : '';
   { const tot = viewStat.yan + viewStat['ön']; if (tot && e.view && viewStat[e.view] / tot < 0.6) $('sumReach').textContent = '⚠ Set çoğunlukla ' + (e.view === 'yan' ? 'önden' : 'yandan') + ' çekildi; açılar güvenilir değil. Sonraki sette ' + (e.view === 'yan' ? 'yan dön.' : 'önden dur.'); }
   if (holdT && holdT.res) { const R = holdT.res; $('sumN').textContent = Math.round(R.total) + ' sn'; $('sumPeak').textContent = R.best + ' sn'; $('sumAvg').textContent = 'en uzun kesintisiz · ' + R.breaks + ' kesinti'; $('sumReach').textContent = 'Hedef: ' + e.holdSec + ' sn kesintisiz' + (R.best >= e.holdSec ? ' ✓' : ''); }
-  $('sumFat').textContent = S.fatigue.text; $('fatI').style.width = [20, 55, 90][S.fatigue.level] + '%'; $('fatI').style.background = ['#2fbf71', '#f0a020', '#e5484d'][S.fatigue.level];
+  $('sumFat').textContent = S.fatigue.text + (setReps.some(r => r.formErr) ? ' · Form uyarısı: ' + setReps.filter(r => r.formErr).length + ' tekrar (' + setReps.find(r => r.formErr).formErr + ')' : ''); $('fatI').style.width = [20, 55, 90][S.fatigue.level] + '%'; $('fatI').style.background = ['#2fbf71', '#f0a020', '#e5484d'][S.fatigue.level];
   $('sumChartInfo').textContent = S.n ? 'nokta = tekrarın en uç anı' : '';
   for (const [a, b] of [['sRpe', 'rpe'], ['sBorg', 'borg'], ['sPain', 'pain'], ['sHrA', 'hrAvgIn'], ['sHrM', 'hrMaxIn'], ['sNote', 'note']]) $(a).value = $(b).value;
   if (hrSamples.length) { const h = hrSamples.map(x => x[1]); $('sHrA').value = Math.round(h.reduce((p, q) => p + q, 0) / h.length); $('sHrM').value = Math.max(...h); }
@@ -909,7 +960,7 @@ function processFrame(tNow, ts) {
   const r = landmarker.detectForVideo(v, ts);
   frames++; const nowP = performance.now(); if (nowP - fpsT > 1000) { $('diag').textContent = 'Tanı: ' + Math.round(frames * 1000 / (nowP - fpsT)) + ' kare/sn, vücut: ' + (r.landmarks?.length ? 'görünüyor' : 'yok'); frames = 0; fpsT = nowP; }
   ctx.clearRect(0, 0, cv.width, cv.height);
-  const lm = r.landmarks?.[0], e = EXERCISES[$('ex').value];
+  const pk = pickPose(r.landmarks, personC); personC = pk.c; const lm = pk.lm, e = EXERCISES[$('ex').value];
   if (!lm) {
     $('frame').innerHTML = ''; handControl(null); const m = 'Seni göremiyorum. Biraz geri git, gerekirse telefonu yatay çevir.';
     $('cue').textContent = m; if (mode === 'hazirlik') { gate.update(false, tNow); advise(m); }
@@ -935,7 +986,8 @@ function processFrame(tNow, ts) {
   if (e.kind === 'hold') { holdFrame(e, lm, adv, tNow, aspect); composite(); return; }
   // kadraj kapısı: gereken eklemler görünmüyorsa (telefona yürürken, kadrajdan çıkınca) sayma — 13.12 kaydındaki sahte 11. tekrar buradandı
   if (mode === 'set' && adv) { const rt = tNow - setT0; stat('KADRAJ DIŞI · ' + mmss(rt)); $('cue').textContent = adv; say(adv, { key: 'adv', gap: 8 }); composite(); return; }
-  const rep = counter.update(val, tNow);
+  const aux = e.form ? e.form.aux(lm, side, aspect) : undefined;
+  const rep = counter.update(val, tNow, isFinite(aux) ? aux : undefined);
   if (mode === 'set') { const rt = tNow - setT0; if (!series.length || rt - series[series.length - 1][0] >= 0.1) series.push([+rt.toFixed(2), Math.round(val)]); stat('SAYIYOR · ' + mmss(rt)); }
   $('pb').style.width = Math.min(100, counter.p * 100) + '%';
   let cue = '';
@@ -944,11 +996,12 @@ function processFrame(tNow, ts) {
   const lean = Math.abs(Math.atan2(((lm[11].x + lm[12].x) - (lm[23].x + lm[24].x)) / 2 * aspect, ((lm[23].y + lm[24].y) - (lm[11].y + lm[12].y)) / 2) * 180 / Math.PI);
   for (const [kind, lim, msg] of e.cues) if ((kind === 'trunk' && tilt > lim) || (kind === 'over' && val > lim) || (kind === 'lean' && lean > lim)) { cue = msg; if (mode === 'set') say(msg, { key: 'cue-' + kind, gap: 6 }); }
   if (rep) {
+    if (e.form && e.form.bad(rep)) { rep.formErr = e.form.msg; if (e.form.noReach) rep.reached = false; formErrN++; if (mode === 'set') say(e.form.msg, { key: 'form', gap: 6 }); }
     if (mode === 'set') rep.rel = rep.t - setT0;
     else rep.rel = rep.t;
     setReps.push(rep); $('n').textContent = setReps.length;
     if (mode === 'set') { say(SAYI[rep.n] || String(rep.n), { urgent: true }); if (rep.fast) say('Daha yavaş in.', { key: 'yavas', gap: 8 }); }
-    cue = cue || (rep.fast ? 'Daha yavaş: inişi yaklaşık 2 saniyeye yay' : 'Tekrar ' + rep.n + ': ' + rep.rangeDeg + '° hareket' + (rep.reached ? ', hedef açıya ulaştın' : ', hedef açıya ulaşmadın (zorlamadan)'));
+    cue = (rep.formErr ? 'Tekrar ' + rep.n + ': ' + rep.formErr : '') || cue || (rep.fast ? 'Daha yavaş: inişi yaklaşık 2 saniyeye yay' : 'Tekrar ' + rep.n + ': ' + rep.rangeDeg + '° hareket' + (rep.reached ? ', hedef açıya ulaştın' : ', hedef açıya ulaşmadın (zorlamadan)'));
   } else if (adv && mode === 'set') say(adv, { key: 'adv', gap: 8 });
   if (cue) $('cue').textContent = cue;
   composite();
@@ -1028,7 +1081,7 @@ async function saveEntry() {
     hizli_tekrar: setReps.filter(r => r.fast).length, hedefe_ulasan: setReps.filter(r => r.reached).length, ort_hareket_derece: setReps.length ? Math.round(setReps.reduce((a, r) => a + r.rangeDeg, 0) / setReps.length) : 0,
     ort_tekrar_sn: setReps.length ? +(setReps.reduce((a, r) => a + (r.total || 0), 0) / setReps.length).toFixed(1) : 0,
     nabiz_ort: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : ($('hrAvgIn').value || ''), nabiz_max: hrs.length ? Math.max(...hrs) : ($('hrMaxIn').value || ''), nabiz_kaynak: hrs.length ? 'canlı (Bluetooth)' : (($('hrAvgIn').value || $('hrMaxIn').value) ? 'saatten elle' : ''),
-    tekrarlar: setReps.map(r => ({ n: r.n, sn: +(r.rel ?? 0).toFixed(1), derece: r.rangeDeg, hedef: r.reached, hizli: r.fast, sure: +(r.total || 0).toFixed(1) })), video_id: '',
+    tekrarlar: setReps.map(r => ({ n: r.n, sn: +(r.rel ?? 0).toFixed(1), derece: r.rangeDeg, hedef: r.reached, hizli: r.fast, sure: +(r.total || 0).toFixed(1), ...(r.formErr ? { form: r.formErr } : {}) })), form_uyari: setReps.filter(r => r.formErr).length, reddedilen_titreme: counter.rejected || 0, video_id: '',
     yorgunluk: lastSummary && setReps.length ? lastSummary.fatigue.text : '', aci_seri: series.filter((_, i) => i % 2 === 0) };
   { const tot = viewStat.yan + viewStat['ön']; if (tot && e.view) { entry.gorunum = viewStat.yan >= viewStat['ön'] ? 'yan' : 'ön'; entry.dogru_gorunum_yuzde = Math.round(viewStat[e.view] / tot * 100); } }
   if (holdT && holdT.res) Object.assign(entry, { tur: 'süre', tutma_sn: holdT.res.total, en_uzun_sn: holdT.res.best, kesinti: holdT.res.breaks, tutmalar: holdT.res.segs });
@@ -1050,7 +1103,7 @@ async function openPlay(i) {
   // tarayıcı kaydı (webm) süre bilgisi taşımaz: sona atlayıp süreyi öğret, sonra başa dön
   pv.onloadedmetadata = () => { if (pv.duration === Infinity) { pv.ontimeupdate = () => { pv.ontimeupdate = null; pv.currentTime = 0; }; pv.currentTime = 1e7; } };
   $('playT').textContent = r.tarih + ' · ' + r.hareket + ' · ' + r.tekrar + ' tekrar';
-  $('marks').innerHTML = (r.tekrarlar || []).map(x => '<button class="' + (x.hizli || !x.hedef ? 'w' : '') + '" data-s="' + x.sn + '">' + x.n + ' · ' + x.sn + ' sn' + (x.hizli ? ' · hızlı' : '') + (!x.hedef ? ' · sığ' : '') + '</button>').join('');
+  $('marks').innerHTML = (r.tekrarlar || []).map(x => '<button class="' + (x.hizli || !x.hedef ? 'w' : '') + '" data-s="' + x.sn + '">' + x.n + ' · ' + x.sn + ' sn' + (x.hizli ? ' · hızlı' : '') + (!x.hedef ? ' · sığ' : '') + (x.form ? ' · form' : '') + '</button>').join('');
   $('marks').querySelectorAll('button').forEach(b => b.onclick = () => { $('pv').currentTime = Math.max(0, Number(b.dataset.s) - 3); $('pv').play().catch(() => {}); });
   $('play').showModal ? $('play').showModal() : $('play').setAttribute('open', '');
 }

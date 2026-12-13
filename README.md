@@ -81,3 +81,10 @@ Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve 
 - Liste gruplu: Kalça · diz · ayak / Üst vücut ve gövde / Denge · nefes · germe · ayak.
 - Animasyonlar: destek nesnesi sabit tezgâh (hareketli sandalyeye tutunma yok), duvar, oturma sandalyesi, ayak kemeri çizimi; yeni ölçümler: bacak abdüksiyon açısı, ayak ucu açısı, bacaklar arası açı, yana eğilme uyarısı.
 
+## Sürüm egz-v13 (13.12.2026)
+- **Sağlam sayım:** iki katmanlı aykırı değer kapısı (hız + Hampel, 0,7 sn'ye kadar süren sıçramalar), 0,45 sn'den kısa "tekrar" sayılmaz. Gerçek denemelerin açı serileriyle yeniden sayım: omuz press 20 → 16 (4 sahte tekrar iskelet titremesindendi), squat setleri 12/15/15/15.
+- **Kişi seçimi:** kadrajda birden çok kişi varsa kameraya yakın olan (gövdesi en büyüğün %70'i) ve öncekine en yakın kişi izlenir (deneme videosunda arka plandaki ikinci kişi karelerin %84'ünde vardı).
+- **Form denetimi:** squat'ta gövde 60°'den fazla öne eğilirse uyarı (kemik erimesinde kaçınılacak hareket); omuz press'te kol baş üstüne çıkmadan bitirilen tekrar "hedefe ulaşmadı" sayılır ve sesli uyarılır. Kayıtta tekrar başına form notu ve set başına form uyarısı sayısı.
+- **Yatay/dikey ekran:** seans kontrolleri tek bir rayda; dikeyde altta, yatayda sağda; öğeler üst üste binmez (iPhone boyutlarında ekran görüntüsü + kesişim denetimi).
+- **Ana ekran sadeleşti:** seçim + Kamerayı aç; ses, kamera, nabız ve kayıtlı video analizi "Ayarlar" altında; elle set ekleme katlanır bölümde; kısa uyarı ve ipucu metinleri.
+

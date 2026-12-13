@@ -102,7 +102,7 @@ for (const [k, d] of Object.entries(DEMOS)) { if (d.rig !== 'side') { assert(dem
 // 13.12 üç squat setinin açı serisi: 12 / 15 / 15 iniş
 // kişisel veri depoda tutulmaz: dosya yalnız yerel test ortamında varsa çalışır
 const KISISEL = '/home/claude/work/app/eval/emre_20261213_seri.json';
-if (require('fs').existsSync(KISISEL)) for (const [r, n] of require(KISISEL).map((r, i) => [r, [12, 15, 15][i]])) { const c = new RepCounter(EXERCISES.squat); for (const [tt, v] of r.aci_seri) c.update(v, tt); assert.strictEqual(c.reps.length, n, r.tarih + ' sayım ' + c.reps.length); }
+if (require('fs').existsSync(KISISEL)) for (const [r, n] of require(KISISEL).map((r, i) => [r, [12, 15, 15, 15, 16][i]])) { const c = new RepCounter(/Omuz/.test(r.hareket || '') ? EXERCISES.press : EXERCISES.squat); for (const [tt, v] of r.aci_seri) c.update(v, tt); assert.strictEqual(c.reps.length, n, r.tarih + ' sayım ' + c.reps.length); }
 // kalça-diz-ayak ölçümleri
 { const { legAbd, footPitch, legSpread } = require('../src/core.js');
   const B = () => Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
@@ -113,6 +113,15 @@ if (require('fs').existsSync(KISISEL)) for (const [r, n] of require(KISISEL).map
   // oturarak diz açma: 90° → 165° salınımı 6 kez sayılmalı
   let s = []; for (let i = 0; i < 6 * 40; i++) { const ph = (i % 40) / 40; s.push([127.5 - 37.5 * Math.cos(ph * 2 * Math.PI), i / 10]); } assert.strictEqual(run(EXERCISES.kneeext, s).reps.length, 6, 'diz açma sayımı');
   s = []; for (let i = 0; i < 6 * 40; i++) { const ph = (i % 40) / 40; s.push([175 - 40 * (1 - Math.cos(ph * 2 * Math.PI)) / 2, i / 10]); } assert.strictEqual(run(EXERCISES.hamcurl, s).reps.length, 6, 'diz bükme sayımı'); }
+// kişi seçimi ve aykırı değer kapısı
+{ const { pickPose } = require('../src/core.js');
+  const P = (cx, s) => { const L = Array.from({ length: 33 }, () => ({ x: cx, y: 0.5 })); L[11] = { x: cx - 0.05, y: 0.5 - s }; L[12] = { x: cx + 0.05, y: 0.5 - s }; L[23] = { x: cx - 0.04, y: 0.5 }; L[24] = { x: cx + 0.04, y: 0.5 }; return L; };
+  let k = pickPose([P(0.2, 0.1), P(0.6, 0.25)], null); assert(Math.abs(k.c[0] - 0.6) < 0.01, 'en büyük kişi');
+  k = pickPose([P(0.2, 0.25), P(0.62, 0.22)], k.c); assert(Math.abs(k.c[0] - 0.62) < 0.01, 'önceki kişiyi izle');
+  k = pickPose([P(0.3, 0.08), P(0.7, 0.25)], [0.32, 0.45]); assert(Math.abs(k.c[0] - 0.7) < 0.01, 'arkadaki küçük kişiye geçme');
+  // 3 karelik (0,6 sn) omuz press sıçraması 45→167→150→54 tekrar saymaz
+  let s = []; for (let i = 0; i < 40; i++) s.push([50 + (i % 3), i * 0.22]); s.splice(20, 0, [167, 4.41], [150, 4.5], [160, 4.6]); s.sort((a, b) => a[1] - b[1]);
+  assert.strictEqual(run(EXERCISES.press, s).reps.length, 0, 'press sıçraması'); }
 console.log('TÜM TESTLER GEÇTİ (yeni ölçümler, süre tutma, sıçrama kapısı dahil)');
 console.log('TÜM TESTLER GEÇTİ (tempo düzeltmesi, hazır kapısı, sesli komut, nabız dahil)');
 console.log('TÜM TESTLER GEÇTİ: açı, uyarlanır sayaç (6 squat, sığ tekrar, hedef/hız bayrakları, aykırı kare), köprü, gürültü, küçük genlik, taraf kilidi');
