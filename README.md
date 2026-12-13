@@ -88,3 +88,7 @@ Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve 
 - **Yatay/dikey ekran:** seans kontrolleri tek bir rayda; dikeyde altta, yatayda sağda; öğeler üst üste binmez (iPhone boyutlarında ekran görüntüsü + kesişim denetimi).
 - **Ana ekran sadeleşti:** seçim + Kamerayı aç; ses, kamera, nabız ve kayıtlı video analizi "Ayarlar" altında; elle set ekleme katlanır bölümde; kısa uyarı ve ipucu metinleri.
 
+## Sürüm egz-v14 (13.12.2026)
+- Kullanıcının gönderdiği pilates referans videolarından 3 yeni hareket (toplam 28): sandalyeye dokun-kalk (diz üstü bant, eller göğüs önünde, öne eğilme denetimi), sırtüstü bantla diz açma (uyluk sabit), sırtüstü bantlı bisiklet. Referanslardaki köpük rulo üzerinde yatma eklenmedi (mat üzerinde yapılır).
+- Squat animasyonunda eller göğüs önünde birleşik; ayakta diz bükmede mini bant seçeneği.
+

@@ -137,7 +137,7 @@ body.session #phase{display:none!important}
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
 <div id="status"><small>Model henüz yüklenmedi.</small></div>
-<small id="diag"></small> <small style="opacity:.6">· Sürüm v13 (sağlam sayım, form denetimi, yatay ekran)</small>
+<small id="diag"></small> <small style="opacity:.6">· Sürüm v14 (pilates referans hareketleri)</small>
 <h3>Geçmiş setler</h3>
 <details id="manual"><summary>Elle set ekle (kamera olmadan)</summary>
 <div class="f">
@@ -307,6 +307,7 @@ function drawDemo(c, key, t) {
   if (prop === 'counter') { box(0.36, 0.62, 0, 0.66, '#3a3127'); line([0.33, 0.66], [0.62, 0.66], '#8a7356', 6); }
   if (prop === 'counterFront') { box(0.30, 0.56, 0, 0.6, '#3a3127'); line([0.28, 0.6], [0.56, 0.6], '#8a7356', 6); }
   if (prop === 'wall') { box(-0.62, -0.035, 0, 1.08, '#1f2a36'); line([-0.035, 0], [-0.035, 1.08], '#3d5470', 4); }
+  if (prop === 'chairBand') { line([-0.32, 0.25], [-0.04, 0.25], wood, 5); line([-0.30, 0], [-0.30, 0.56], wood, 5); line([-0.06, 0], [-0.06, 0.25], wood, 5); }
   if (prop === 'chairSit') { const hx = P.hip[0], hy = P.hip[1] - 0.04; line([hx - 0.12, hy], [hx + 0.14, hy], wood, 5); line([hx - 0.12, 0], [hx - 0.12, hy + 0.32], wood, 5); line([hx + 0.12, 0], [hx + 0.12, hy], wood, 5); }
   if (prop === 'chair') { line([-0.32, 0.25], [-0.04, 0.25], wood, 5); line([-0.30, 0], [-0.30, 0.56], wood, 5); line([-0.06, 0], [-0.06, 0.25], wood, 5); }
   if (prop === 'stick') line([P.hip[0] - 0.05, P.hip[1]], [P.head[0] - 0.05, P.head[1] + 0.02], '#c9a46b', 4);
@@ -316,6 +317,7 @@ function drawDemo(c, key, t) {
   if (prop === 'bandStretch') line(P.toe, P.wr, band, 3);
   if (prop === 'bandApart') line(P.wrL, P.wrR, band, 6 - 3.5 * p.k);
   g.shadowColor = '#4fb3ff'; g.shadowBlur = 14;
+  if (prop === 'chairBand') { const kx = P.knee[0] * 0.75 + P.hip[0] * 0.25, ky = P.knee[1] * 0.75 + P.hip[1] * 0.25; g.save(); g.shadowBlur = 0; g.strokeStyle = '#e5484d'; g.lineWidth = 6; g.beginPath(); g.ellipse(X(kx), Y(ky), 0.035 * s, 0.05 * s, 0, 0, 7); g.stroke(); g.restore(); }
   if (p.rig === 'side') { for (const [a, b] of SIDE_F) line(P[a], P[b], 'rgba(120,170,230,.55)', 7); for (const [a, b] of SIDE_B) line(P[a], P[b], '#8fd0ff', 8); }
   else { for (const [a, b] of FRONT_B) line(P[a], P[b], '#8fd0ff', 8); line([(P.hipL[0] + P.hipR[0]) / 2, P.hipL[1]], [(P.shL[0] + P.shR[0]) / 2, P.shL[1]], '#8fd0ff', 9); }
   g.fillStyle = '#8fd0ff'; g.beginPath(); g.arc(X(P.head[0]), Y(P.head[1]), 0.062 * s, 0, 7); g.fill(); g.shadowBlur = 0;

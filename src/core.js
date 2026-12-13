@@ -75,7 +75,7 @@ const EXERCISES = {
   kneeext: { ad: 'Oturarak diz açma (bantlı)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Sırtı dayalı sandalyeye otur; bant sandalyenin ön ayağı ile ayak bileği arasında', 'Dizi düzleştirerek bacağı öne uzat (2–3 sn)', 'Üstte 1 sn tut, ayak ucu sana baksın', 'Yavaşça indir (4–5 sn); öne eğilme'],
     links: [], view: 'yan', dir: 'up', target: 160, minAmp: 30, minSec: 1.5,
     metric: (l, s, a) => Math.max(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)), cues: [] },
-  hamcurl: { ad: 'Ayakta diz bükme (tezgâh destekli)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Yüzün tezgâha dönük, iki elinle tutun; bant önde alçak sabit noktadan ayak bileğine', 'Dizini bükerek topuğu kalçana doğru getir (2–3 sn)', 'Uyluk dik kalsın, bel çukurlaşmasın', 'Yavaşça bırak (4–5 sn); diğer bacakla da yap'],
+  hamcurl: { ad: 'Ayakta diz bükme (tezgâh destekli)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Yüzün tezgâha dönük, iki elinle tutun; bant iki ayak bileğinde (mini bant) ya da önde alçak sabit noktadan ayak bileğine', 'Dizini bükerek topuğu kalçana doğru getir (2–3 sn)', 'Uyluk dik kalsın, bel çukurlaşmasın', 'Yavaşça bırak (4–5 sn); diğer bacakla da yap'],
     links: [], view: 'yan', dir: 'down', target: 100, minAmp: 35, minSec: 1.5,
     metric: (l, s, a) => Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)), cues: [] },
   toeraise: { ad: 'Parmak ucu kaldırma (topukta dur)', grp: 'kdz', vertex: null, need: ['knee','ank','toe'], steps: ['Tezgâhın yanında dur, bir elinle tutun', 'Topuklarının üstünde kalıp ayak uçlarını kaldır', 'Üstte 3 sn tut; öne eğilme, kalçayı geri itme', 'Yavaşça indir; 10 tekrar ile başla, 20\'ye çık'],
@@ -102,6 +102,17 @@ const EXERCISES = {
     links: [], view: 'yan', metric: (l, s, a) => Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)),
     held: (l, a = 1) => { const k = Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)); return k >= 110 && k <= 150; }, cues: [] },
   shortfoot: { ad: 'Kısa ayak (ayak kemeri, sesli)', grp: 'den', kind: 'guided', plan: { type: 'timer', sides: ['Sağ', 'Sol'], rounds: 5, holdSec: 5, restSec: 4, say: 'ayak. Başparmak tabanını topuğa doğru çek, kemeri yükselt. Parmakları kıvırma.' }, steps: ['Otur, ayakların yerde', 'Parmakları kıvırmadan başparmak tabanını topuğa doğru çek; ayak kemeri yükselsin', '5 sn tut, bırak', 'Her ayakla 5 kez'], links: [], cues: [] },
+  // ---- @hbpilates referansları (13.12, Emre'nin gönderdiği videolar): Chair Sit + mini band, Knee Extension, Up/Down Bicycle ----
+  chairsit: { ad: 'Sandalyeye dokun-kalk (diz üstü bant)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Bandı dizlerinin hemen üstüne geçir; sandalye arkası duvara dayalı olsun', 'Eller göğüs önünde birleşik, dizleri banda karşı hafifçe dışa it', 'Kalçanı geriye gönderip sandalyeye yalnız dokun (3 sn), oturup gevşeme', 'Topuklardan iterek kalk (2 sn); dizler içe kapanmasın, göğüs dik'],
+    links: [], view: 'yan', dir: 'down', target: 110, minAmp: 30, minSec: 1.8,
+    metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a), cues: [['trunk', 60, 'Göğsünü dik tut, öne kapanma']],
+    form: { aux: (l, s, a) => trunkTilt(l[LM.hip[s]], l[LM.sh[s]], a), bad: (r) => r.auxMax > 60, msg: 'Öne eğildin. Göğsün dik, kalçanı geriye gönder.' } },
+  supknee: { ad: 'Sırtüstü bantla diz açma (uyluk sabit)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Sırtüstü yat (mat üzerinde), başın yerde; bandı bir ayağının altına geçir', 'Uyluğu tavana doğru dik tut, diz 90° bükük başla', 'Uyluğu kıpırdatmadan dizi düzleştirerek ayağı yukarı it', 'Yavaşça bük; bel yerden kalkmasın, nefes tutma'],
+    links: [], view: 'yan', dir: 'up', target: 155, minAmp: 40, minSec: 1.5,
+    metric: (l, s, a) => Math.max(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)), cues: [] },
+  bicycle: { ad: 'Sırtüstü bantlı bisiklet', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Sırtüstü yat (mat üzerinde), bant çalışan ayağın altında, diğer ayak yerde', 'Dizi göğsüne çek', 'Bacağı yukarı uzat, sonra düz bacağı banda karşı aşağı indir', 'Dizi bükerek başa dön; yavaş ve kontrollü, başını kaldırma'],
+    links: [], view: 'yan', dir: 'up', target: 150, minAmp: 45, minSec: 2.0,
+    metric: (l, s, a) => Math.max(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)), cues: [] },
 };
 // bacağın dikeyden yana açısı (önden): kalça→ayak bileği
 function legAbd(l, k, a) { const h = l[LM.hip[k]], an = l[LM.ank[k]]; if (!h || !an) return 0; return Math.abs(Math.atan2((an.x - h.x) * a, an.y - h.y) * 180 / Math.PI); }
@@ -241,7 +252,7 @@ function frontRig(g) {
 }
 const DEMOS = {
   squat: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'chair', tempo: [2, 0.4, 1.5, 0.8], lab: ['Otur · 2 sn', 'Kalk · nefes ver'],
-    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 90, farm: 90 }, B: { thigh: 105, shin: 205, foot: 90, torso: 40, uarm: 90, farm: 90 } },
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 160, farm: 25 }, B: { thigh: 105, shin: 205, foot: 90, torso: 40, uarm: 150, farm: 35 } },
   hinge: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'stick', tempo: [2, 0.4, 1.6, 0.8], lab: ['Kalçayı geri it · 2 sn', 'Kalçayı sıkarak dikleş'],
     A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 180, farm: 180 }, B: { thigh: 165, shin: 190, foot: 90, torso: 58, uarm: 180, farm: 180 } },
   bridge: { rig: 'side', anchor: 'ank', at: [0.25, 0.02], tempo: [1.8, 1.0, 1.8, 0.8], lab: ['Kalçayı kaldır · nefes ver', 'Yavaşça indir'],
@@ -283,6 +294,12 @@ const DEMOS = {
   tandem: { rig: 'front', prop: 'counterFront', tempo: [1.5, 8, 1.5, 2], lab: ['Ayak ayak önüne · 10 sn tut', 'Ayak değiştir'], A: { mode: 'hold', tandem: 0 }, B: { mode: 'hold', tandem: 1 } },
   wallsit: { rig: 'side', anchor: 'toe', at: [0.22, 0], prop: 'wall', tempo: [3, 6, 3, 1], lab: ['Duvarda kay · say ve nefes al', 'Yavaşça kalk'],
     A: { thigh: 152, shin: 188, foot: 90, torso: 0, uarm: 180, farm: 180 }, B: { thigh: 135, shin: 190, foot: 90, torso: 0, uarm: 180, farm: 180 } },
+  chairsit: { rig: 'side', anchor: 'toe', at: [0.12, 0], prop: 'chairBand', tempo: [3, 0.4, 2, 0.8], lab: ['Kalçayı geriye gönder · dokun', 'Topuklardan it · kalk'],
+    A: { thigh: 180, shin: 180, foot: 90, torso: 0, uarm: 160, farm: 25 }, B: { thigh: 108, shin: 200, foot: 90, torso: 40, uarm: 150, farm: 35 } },
+  supknee: { rig: 'side', anchor: 'hip', at: [0, 0.05], prop: 'bandStretch', tempo: [2, 0.8, 3, 0.8], lab: ['Uyluk sabit · dizi aç', 'Yavaşça bük'],
+    A: { thigh: 8, shin: 100, foot: 10, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 30, farm: 15 }, B: { thigh: 8, shin: 12, foot: -60, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 35, farm: 25 } },
+  bicycle: { rig: 'side', anchor: 'hip', at: [0, 0.05], prop: 'bandStretch', tempo: [2.5, 0.6, 2.5, 0.8], lab: ['Uzat ve indir', 'Dizi göğse çek'],
+    A: { thigh: -25, shin: 70, foot: 0, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 20, farm: 5 }, B: { thigh: 55, shin: 55, foot: -25, thigh2: 45, shin2: 160, foot2: 90, torso: -90, uarm: 45, farm: 40 } },
   shortfoot: { rig: 'foot', tempo: [2, 5, 1.5, 1.5], lab: ['Kemeri yükselt · 5 sn', 'Bırak'] },
 };
 // t sn → {P, rig, k (0=başlangıç,1=bitiş), lab}
@@ -395,7 +412,7 @@ function migrateLog(list) {
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
   if (/tek bacak/.test(n)) return null;
-  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/]];
+  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['bicycle', /bicycle|bisiklet/]];
   for (const [k, re] of rules) if (re.test(n)) return k;
   return null;
 }
