@@ -28,6 +28,10 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 - iPhone: Safari'de 7 günlük kullanılmama kuralına karşı "Ana Ekrana Ekle" uyarısı (ana ekrandan açılınca gizlenir), kalıcı depolama isteği; Bluetooth yokken nabız düğmesi Apple Watch rehberini açar (saatte antrenman + nabız bölgesi uyarısı); set kaydına saatten elle nabız ort./maks. (30–230 doğrulama, kaynak etiketi).
 - Sesli komut yedeği: "başlayayım mı?" sorusuna 12 sn cevap yoksa 3 sn sonra kendiliğinden başlar; konuşma hizmeti/mikrofon reddedilirse sesli komut kapanır.
 
+- Tam ekran antrenman görünümü: parlayan iskelet, yarı saydam gövde, eklemde yay + açı rozeti, üstte "Seti bitir" ve set etiketi, durum hapı (HAZIRLIK / POZİSYON TAMAM / SAYIYOR m:ss), altta büyük sayaç; ön kamerada ayna görünüm.
+- Set özeti: tekrar oynatma (set videosu), tekrar sayısı ve süre, en uç açı ve ortalama hareket, hedefe ulaşan, yorgunluk (ilk ve son tekrarların süre ve açıklık karşılaştırması), açı–zaman grafiği, tekrar süresi çubukları; hızlı kayıt alanları (RPE, Borg, ağrı, nabız, not); "Kaydet · sonraki set" / "Kaydet · bitir" / "Kaydetmeden kapat". Sesli: özet ekranında "başla" = sonraki set, "bitir" = bitir.
+- El ile dokunmadan kontrol (✋ El): elini omuz hizasının üstüne kaldır; omzun üstündeki alan sanal dokunmatik yüzey gibi tüm ekrana yayılır; imleci düğmede 1,2 sn tut = bas. Hazırlık ve özet ekranında çalışır, set sırasında kapalıdır (yanlış basmayı önlemek için).
+
 ## Maliyet ve güvenlik
 - 0 TL: statik sayfa (GitHub Pages). Sunucu, hesap, ücretli API yok.
 - Sesli komut açıksa konuşma tanıma için ses Chrome'un (Google) hizmetine gider; görüntü ve sağlık verisi gitmez. Kapatılabilir.
@@ -48,8 +52,10 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 
 - iPhone arayüzü (Chromium + iPhone tarayıcı kimliği; WebKit motoru bu ortamda kurulamadı): ana ekran uyarısı, Apple Watch rehberi, elle nabız kaydı ve doğrulaması; sesli komut yedeği (12 sn → 3 sn → set başladı).
 
+- Tam ekran + özet + el kontrolü (13.12.2026, Chromium sahte kamera, 390×844): el ile Başla → 5 tekrar → 'dur' → özet (31 sn, uç 179°, ort. 55°, yorgunluk dengeli, video) → el ile 'Kaydet · sonraki set' → kayıt (5 tekrar, RPE 4, yorgunluk, açı serisi, video) → SET 2 hazırlığı → Vazgeç; sayfa hatası yok. El kontrolü testte sahte el pozuyla yapıldı.
+
 ## Doğrulanmayanlar
-Gerçek telefonda sesli komut ve konuşma, Bluetooth nabız (gerçek saatle), telefonda video kaydı boyutu, iOS Safari/WebKit motorunda kamera, konuşma, sesli komut ve video kaydı, hareket başına eşiklerin kullanıcının kendi videolarıyla ayarı.
+Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve konuşma, Bluetooth nabız (gerçek saatle), telefonda video kaydı boyutu, iOS Safari/WebKit motorunda kamera, konuşma, sesli komut ve video kaydı, hareket başına eşiklerin kullanıcının kendi videolarıyla ayarı.
 
 ## Geliştirme
 `python3 build.py` (src → index.html), `node test/test.js`.

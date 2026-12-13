@@ -20,29 +20,29 @@ function trunkTilt(hip, sh, aspect = 1) {
 // target: hedef açı (bilgi amaçlı, sayımı engellemez). minAmp: tekrar sayılması için en az hareket (derece).
 // both: iki tarafın ortalaması (önden çekilen simetrik hareketler).
 const EXERCISES = {
-  squat: { ad: 'Bantlı squat / otur-kalk', need: ['hip','knee','ank'], steps: ['Aşama 1: sandalyeden otur-kalk, kollar göğüste çapraz', 'Ayaklar kalça genişliğinde; kalçayı geriye vererek otur', 'Topuklardan iterek kalk, kalkarken nefes ver', 'Aşama 2: bant ayak altında, uçları omuzda'],
+  squat: { ad: 'Bantlı squat / otur-kalk', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Aşama 1: sandalyeden otur-kalk, kollar göğüste çapraz', 'Ayaklar kalça genişliğinde; kalçayı geriye vererek otur', 'Topuklardan iterek kalk, kalkarken nefes ver', 'Aşama 2: bant ayak altında, uçları omuzda'],
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'down', target: 110, minAmp: 20, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a),
     cues: [['trunk', 55, 'Gövde çok öne eğildi, göğsü dik tut']] },
-  hinge: { ad: 'Kalça menteşesi (çubuk/bant)', need: ['sh','hip','knee'], steps: ['Dik dur, süpürge sapı sırtında: baş, sırt ve kuyruk sokumu değsin', 'Dizler hafif bükülü, kalçayı geriye iterek öne eğil', 'Sırt düz kalsın, çubuk sırttan ayrılmasın', 'Kalçayı sıkarak dikleş'],
+  hinge: { ad: 'Kalça menteşesi (çubuk/bant)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Dik dur, süpürge sapı sırtında: baş, sırt ve kuyruk sokumu değsin', 'Dizler hafif bükülü, kalçayı geriye iterek öne eğil', 'Sırt düz kalsın, çubuk sırttan ayrılmasın', 'Kalçayı sıkarak dikleş'],
     links: [['ROS seviye 2: bantlı kalça menteşesi, basamak (YouTube)', 'https://www.youtube.com/watch?v=08pMuPjGpUI']],
     view: 'yan', dir: 'down', target: 120, minAmp: 25, minSec: 1.2,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a),
     cues: [['trunk', 80, 'Çok eğildin, kalçayı geriye it, bu kadar inme']] },
-  bridge: { ad: 'Köprü', need: ['sh','hip','knee'], steps: ['Sırtüstü yat, dizler bükülü, ayaklar yerde', 'Kalçayı sıkıp kaldır: omuz, kalça ve diz düz çizgi olsun', 'Kısa bekle, yavaşça indir', 'Kalkarken nefes ver, beli zorlama'],
+  bridge: { ad: 'Köprü', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Sırtüstü yat, dizler bükülü, ayaklar yerde', 'Kalçayı sıkıp kaldır: omuz, kalça ve diz düz çizgi olsun', 'Kısa bekle, yavaşça indir', 'Kalkarken nefes ver, beli zorlama'],
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'up', target: 165, minAmp: 25, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a), cues: [] },
-  row: { ad: 'Bantlı çekiş', need: ['sh','el','wr'], steps: ['Dik otur; bant ayaklara ya da sabit bir yere takılı', 'Dirsekleri gövdeye yakın tutarak geriye çek', 'Kürek kemiklerini yaklaştır, gövdeyi döndürme', 'Yavaşça geri bırak'],
+  row: { ad: 'Bantlı çekiş', vertex: 'el', need: ['sh','el','wr'], steps: ['Dik otur; bant ayaklara ya da sabit bir yere takılı', 'Dirsekleri gövdeye yakın tutarak geriye çek', 'Kürek kemiklerini yaklaştır, gövdeyi döndürme', 'Yavaşça geri bırak'],
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'down', target: 90, minAmp: 40, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
-  press: { ad: 'Omuz press (bant/hafif dambıl)', need: ['sh','el','wr'], steps: ['Ayakta dur, yanında tutunacak destek olsun; bant ayak altında', 'Eller omuz hizasında başla', 'Kolları yukarı it, beli öne itme', 'Yavaşça indir; ağrı olursa bırak'],
+  press: { ad: 'Omuz press (bant/hafif dambıl)', vertex: 'el', need: ['sh','el','wr'], steps: ['Ayakta dur, yanında tutunacak destek olsun; bant ayak altında', 'Eller omuz hizasında başla', 'Kolları yukarı it, beli öne itme', 'Yavaşça indir; ağrı olursa bırak'],
     links: [['Destekli ayakta bantlı omuz press (patient.info)', 'https://patient.info/video/supported-standing-banded-overhead-press']],
     view: 'yan', dir: 'up', target: 160, minAmp: 40, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
-  lateral: { ad: 'Yana kol kaldırma', need: ['hip','sh','el'], steps: ['Bant ayak altında, uçları elde', 'Kolları yana, omuz hizasına kadar kaldır', 'Omuz hizasını geçme, yavaş indir', 'Kaburgada ağrı olursa bırak'],
+  lateral: { ad: 'Yana kol kaldırma', vertex: 'sh', need: ['hip','sh','el'], steps: ['Bant ayak altında, uçları elde', 'Kolları yana, omuz hizasına kadar kaldır', 'Omuz hizasını geçme, yavaş indir', 'Kaburgada ağrı olursa bırak'],
     links: [],
     view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.sh[s]], l[LM.el[s]], a),
@@ -122,6 +122,27 @@ function frameAdvice(checks, lm) {
   return 'Üst vücudun görünmüyor: telefonu biraz yukarı eğ ya da geri git';
 }
 
+// Set özeti: en uç açı, ortalama hareket, hedefe ulaşan, tekrar süreleri, yorgunluk
+function summarizeSet(ex, reps) {
+  const n = reps.length, up = ex.dir === 'up';
+  if (!n) return { n: 0, peak: null, avgRange: 0, reached: 0, durations: [], fatigue: { level: 0, text: 'Tekrar yok' } };
+  const peak = up ? Math.max(...reps.map(r => r.extreme)) : Math.min(...reps.map(r => r.extreme));
+  const avgRange = Math.round(reps.reduce((a, r) => a + r.rangeDeg, 0) / n);
+  const durations = reps.map(r => +(r.total || 0).toFixed(1));
+  let fatigue = { level: 0, text: 'Değerlendirmek için en az 4 tekrar gerekir' };
+  if (n >= 4) {
+    const k = Math.max(2, Math.floor(n / 3)), avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+    const d0 = avg(durations.slice(0, k)), d1 = avg(durations.slice(-k));
+    const r0 = avg(reps.slice(0, k).map(r => r.rangeDeg)), r1 = avg(reps.slice(-k).map(r => r.rangeDeg));
+    const slow = d1 > d0 * 1.25, shrink = r1 < r0 * 0.85;
+    if (slow && shrink) fatigue = { level: 2, text: 'Belirgin yorulma: son tekrarlar hem yavaşladı hem kısaldı' };
+    else if (shrink) fatigue = { level: 1, text: 'Hareket açıklığı son tekrarlarda azaldı' };
+    else if (slow) fatigue = { level: 1, text: 'Son tekrarlarda biraz yavaşlama var' };
+    else fatigue = { level: 0, text: 'Tempo ve açıklık set boyunca dengeli' };
+  }
+  return { n, peak: Math.round(peak), avgRange, reached: reps.filter(r => r.reached).length, durations, fatigue };
+}
+
 // Pozisyon hazır mı: gereken eklemler holdSec boyunca kesintisiz görünür olmalı
 class ReadyGate {
   constructor(holdSec = 2) { this.hold = holdSec; this.since = null; }
@@ -160,4 +181,4 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };

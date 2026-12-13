@@ -15,7 +15,7 @@ select,button,input{font:inherit;padding:10px 12px;border-radius:10px;border:1px
 button.p{background:#2f9e6b;border-color:#2f9e6b;font-weight:600}
 button.d{background:#444}
 .stage{position:relative;background:#000;border-radius:12px;overflow:hidden}
-video,canvas{display:block;width:100%}canvas{position:absolute;inset:0;height:100%}
+video,canvas{display:block;width:100%}.stage canvas{position:absolute;inset:0;height:100%}
 .hud{display:flex;justify-content:space-between;align-items:center;margin:10px 2px}
 .big{font-size:56px;font-weight:700;line-height:1}
 #cue{min-height:24px;font-size:17px;color:#ffd166}
@@ -46,6 +46,37 @@ dialog#play video{width:100%;max-height:60vh;background:#000;border-radius:10px}
 #marks{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#marks button{padding:6px 10px;font-size:14px}
 #marks button.w{background:#6b4a14}
 td button{padding:4px 8px;font-size:13px}
+
+/* Tam ekran antrenman görünümü */
+body.session{overflow:hidden}
+body.session .stage{position:fixed;inset:0;z-index:50;border-radius:0;background:#05080c}
+body.session .stage video,body.session .stage canvas{width:100%;height:100%;max-height:none;object-fit:contain}
+.stage.mirror video,.stage.mirror canvas{transform:scaleX(-1)}
+#sTop{position:absolute;top:10px;left:10px;right:10px;display:none;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3}
+body.session #sTop{display:flex}
+.pill{background:#0f1720cc;border:1px solid #2f6fd6;color:#dbe8ff;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:600;backdrop-filter:blur(6px)}
+.glass{background:linear-gradient(180deg,#2b8cff,#1663e0);color:#fff;border:0;border-radius:14px;padding:12px 18px;font-weight:700;font-size:16px;box-shadow:0 0 18px #2b8cff88}
+.glass.ghost{background:#0f1720cc;border:1px solid #2f6fd6;box-shadow:none}
+#sStat{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;display:none;z-index:3}
+body.session #sStat{display:block}
+body.session #ovn{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:18px;font-size:120px;font-weight:800;color:#eaf3ff;text-shadow:0 0 24px #2b8cff,0 0 6px #2b8cff;line-height:1}
+body.session #ovc{bottom:200px;text-align:center;font-size:19px}
+body.session #hr{top:62px;left:auto;right:14px}
+body.session #phase{display:none!important}
+#aircur{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #7fb8ff;z-index:80;pointer-events:none;display:none;background:conic-gradient(#2b8cffaa var(--p,0%),transparent 0)}
+/* Set özeti */
+#sum{position:fixed;inset:0;z-index:70;background:#0b1118;color:#e8ecf1;overflow:auto;padding:14px;display:none}
+#sum.on{display:block}
+#sum h2{margin:2px 0 10px;font-size:24px}#sum .lbl{font-size:12px;letter-spacing:.04em;color:#8fb3e6;text-transform:uppercase}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px}
+.card{background:#121c27;border:1px solid #1f3349;border-radius:14px;padding:10px}
+#sumVid{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:contain}
+.bignum{font-size:56px;font-weight:800;line-height:1;color:#eaf3ff}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.kv b{font-size:26px}
+#fatBar{height:8px;border-radius:5px;background:#1f3349;overflow:hidden;margin:6px 0}#fatBar i{display:block;height:100%;background:#2b8cff}
+#sumChart,#sumBars{width:100%;height:150px;display:block}
+.sform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sform label{font-size:12px;color:#9fb0c3}.sform input{width:100%}
+.sbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;position:sticky;bottom:0;background:#0b1118;padding:8px 0}.sbtn button{flex:1;min-width:140px;min-height:52px}
 </style></head><body>
 <header><b>Tedavi değildir.</b> İlaç tedavisine destek amaçlı kas çalışmasıdır; hareket, yük ve sıklık kararı hekime aittir. Ağrı, baş dönmesi, nefes darlığı, morarma veya kanama olursa <b>dur</b> ve hekimine haber ver. Nefesini tutma. Görüntü cihazdan çıkmaz.</header>
 <main>
@@ -72,7 +103,7 @@ td button{padding:4px 8px;font-size:13px}
  <small id="demoMsg">Örnek videolar yalnız bu telefonda saklanır. Birden çok dosyayı aynı anda seçebilirsin; adından hareketle eşleşir.</small>
  <div id="links"></div></details>
 <div id="frame"></div>
-<div class="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="count" hidden></div><div id="ovn">0</div><div id="ovc"></div><div id="hr" hidden></div><div id="phase" hidden></div><button id="go" type="button" hidden>Başla</button></div>
+<div class="stage" id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="sTop"><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button id="sFin" class="glass air" type="button">■ Seti bitir</button><span class="pill" id="sLbl">SET 1</span></div><div style="display:flex;gap:6px"><button id="sHand" class="glass ghost" type="button">✋ El</button><button id="sClose" class="glass ghost air" type="button">✕</button></div></div><span class="pill" id="sStat">HAZIRLIK</span><div id="count" hidden></div><div id="ovn">0</div><div id="ovc"></div><div id="hr" hidden></div><div id="phase" hidden></div><button id="go" class="air" type="button" hidden>Başla</button></div>
 <div class="hud"><div><div class="big" id="n">0</div><small>tekrar</small></div>
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
@@ -94,6 +125,28 @@ td button{padding:4px 8px;font-size:13px}
 <small>Kayıtlar ve set videoları yalnız bu telefonun tarayıcısında durur (sunucuya gitmez). Uygulamanın verisini silersen ya da tarayıcı verisini temizlersen kaybolur; düzenli CSV/JSON indir.</small>
 <dialog id="play"><b id="playT"></b><video id="pv" controls playsinline></video><div id="marks"></div>
  <div class="row"><button id="pDl" type="button">Videoyu indir</button><button id="pDel" type="button" class="d">Videoyu sil</button><button id="pClose" type="button" class="p">Kapat</button></div></dialog>
+<div id="aircur"></div>
+<section id="sum">
+ <div class="lbl" id="sumLbl">SET 1</div><h2>Set özeti</h2>
+ <div class="sgrid">
+  <div class="card"><div class="lbl">Tekrar izle</div><video id="sumVid" playsinline muted loop autoplay></video><small id="sumNoVid" hidden>Bu sette video kaydı yok.</small></div>
+  <div style="display:grid;gap:10px">
+   <div class="card kv"><div><div class="lbl">Tekrar</div><div class="bignum" id="sumN">0</div></div><div style="text-align:right"><div class="lbl">Süre</div><b id="sumT">0:00</b></div></div>
+   <div class="card"><div class="lbl">En uç açı · ort. hareket</div><div class="kv"><b id="sumPeak">–</b><span id="sumAvg"></span></div><small id="sumReach"></small></div>
+   <div class="card"><div class="lbl">Yorgunluk</div><div id="fatBar"><i id="fatI"></i></div><small id="sumFat"></small></div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:10px"><div class="kv"><span class="lbl">Açı · zaman</span><small id="sumChartInfo"></small></div><canvas id="sumChart"></canvas></div>
+ <div class="card" style="margin-top:10px"><div class="kv"><span class="lbl">Tekrar süresi (sn)</span><small>turuncu = hızlı</small></div><canvas id="sumBars"></canvas></div>
+ <div class="card" style="margin-top:10px"><div class="sform">
+  <div><label>Efor (RPE 0-10)</label><input id="sRpe" type="number" min="0" max="10"></div>
+  <div><label>Nefes darlığı (Borg 0-10)</label><input id="sBorg" type="number" min="0" max="10"></div>
+  <div><label>Ağrı (0-10)</label><input id="sPain" type="number" min="0" max="10"></div>
+  <div><label>Nabız ort. (saatten)</label><input id="sHrA" type="number" min="30" max="230"></div>
+  <div><label>Nabız maks. (saatten)</label><input id="sHrM" type="number" min="30" max="230"></div>
+  <div><label>Not</label><input id="sNote"></div></div><small id="sumMsg"></small></div>
+ <div class="sbtn"><button id="sumNext" class="glass air" type="button">Kaydet · sonraki set</button><button id="sumDone" class="glass ghost air" type="button">Kaydet · bitir</button><button id="sumDrop" class="glass ghost air" type="button">Kaydetmeden kapat</button></div>
+</section>
 </main>
 <script>
 // Çekirdek mantık: açı hesabı + uyarlanır tekrar sayacı + hareket tanımları (tarayıcıda ve Node'da çalışır)
@@ -118,29 +171,29 @@ function trunkTilt(hip, sh, aspect = 1) {
 // target: hedef açı (bilgi amaçlı, sayımı engellemez). minAmp: tekrar sayılması için en az hareket (derece).
 // both: iki tarafın ortalaması (önden çekilen simetrik hareketler).
 const EXERCISES = {
-  squat: { ad: 'Bantlı squat / otur-kalk', need: ['hip','knee','ank'], steps: ['Aşama 1: sandalyeden otur-kalk, kollar göğüste çapraz', 'Ayaklar kalça genişliğinde; kalçayı geriye vererek otur', 'Topuklardan iterek kalk, kalkarken nefes ver', 'Aşama 2: bant ayak altında, uçları omuzda'],
+  squat: { ad: 'Bantlı squat / otur-kalk', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Aşama 1: sandalyeden otur-kalk, kollar göğüste çapraz', 'Ayaklar kalça genişliğinde; kalçayı geriye vererek otur', 'Topuklardan iterek kalk, kalkarken nefes ver', 'Aşama 2: bant ayak altında, uçları omuzda'],
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'down', target: 110, minAmp: 20, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a),
     cues: [['trunk', 55, 'Gövde çok öne eğildi, göğsü dik tut']] },
-  hinge: { ad: 'Kalça menteşesi (çubuk/bant)', need: ['sh','hip','knee'], steps: ['Dik dur, süpürge sapı sırtında: baş, sırt ve kuyruk sokumu değsin', 'Dizler hafif bükülü, kalçayı geriye iterek öne eğil', 'Sırt düz kalsın, çubuk sırttan ayrılmasın', 'Kalçayı sıkarak dikleş'],
+  hinge: { ad: 'Kalça menteşesi (çubuk/bant)', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Dik dur, süpürge sapı sırtında: baş, sırt ve kuyruk sokumu değsin', 'Dizler hafif bükülü, kalçayı geriye iterek öne eğil', 'Sırt düz kalsın, çubuk sırttan ayrılmasın', 'Kalçayı sıkarak dikleş'],
     links: [['ROS seviye 2: bantlı kalça menteşesi, basamak (YouTube)', 'https://www.youtube.com/watch?v=08pMuPjGpUI']],
     view: 'yan', dir: 'down', target: 120, minAmp: 25, minSec: 1.2,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a),
     cues: [['trunk', 80, 'Çok eğildin, kalçayı geriye it, bu kadar inme']] },
-  bridge: { ad: 'Köprü', need: ['sh','hip','knee'], steps: ['Sırtüstü yat, dizler bükülü, ayaklar yerde', 'Kalçayı sıkıp kaldır: omuz, kalça ve diz düz çizgi olsun', 'Kısa bekle, yavaşça indir', 'Kalkarken nefes ver, beli zorlama'],
+  bridge: { ad: 'Köprü', vertex: 'hip', need: ['sh','hip','knee'], steps: ['Sırtüstü yat, dizler bükülü, ayaklar yerde', 'Kalçayı sıkıp kaldır: omuz, kalça ve diz düz çizgi olsun', 'Kısa bekle, yavaşça indir', 'Kalkarken nefes ver, beli zorlama'],
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'up', target: 165, minAmp: 25, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a), cues: [] },
-  row: { ad: 'Bantlı çekiş', need: ['sh','el','wr'], steps: ['Dik otur; bant ayaklara ya da sabit bir yere takılı', 'Dirsekleri gövdeye yakın tutarak geriye çek', 'Kürek kemiklerini yaklaştır, gövdeyi döndürme', 'Yavaşça geri bırak'],
+  row: { ad: 'Bantlı çekiş', vertex: 'el', need: ['sh','el','wr'], steps: ['Dik otur; bant ayaklara ya da sabit bir yere takılı', 'Dirsekleri gövdeye yakın tutarak geriye çek', 'Kürek kemiklerini yaklaştır, gövdeyi döndürme', 'Yavaşça geri bırak'],
     links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
     view: 'yan', dir: 'down', target: 90, minAmp: 40, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
-  press: { ad: 'Omuz press (bant/hafif dambıl)', need: ['sh','el','wr'], steps: ['Ayakta dur, yanında tutunacak destek olsun; bant ayak altında', 'Eller omuz hizasında başla', 'Kolları yukarı it, beli öne itme', 'Yavaşça indir; ağrı olursa bırak'],
+  press: { ad: 'Omuz press (bant/hafif dambıl)', vertex: 'el', need: ['sh','el','wr'], steps: ['Ayakta dur, yanında tutunacak destek olsun; bant ayak altında', 'Eller omuz hizasında başla', 'Kolları yukarı it, beli öne itme', 'Yavaşça indir; ağrı olursa bırak'],
     links: [['Destekli ayakta bantlı omuz press (patient.info)', 'https://patient.info/video/supported-standing-banded-overhead-press']],
     view: 'yan', dir: 'up', target: 160, minAmp: 40, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
-  lateral: { ad: 'Yana kol kaldırma', need: ['hip','sh','el'], steps: ['Bant ayak altında, uçları elde', 'Kolları yana, omuz hizasına kadar kaldır', 'Omuz hizasını geçme, yavaş indir', 'Kaburgada ağrı olursa bırak'],
+  lateral: { ad: 'Yana kol kaldırma', vertex: 'sh', need: ['hip','sh','el'], steps: ['Bant ayak altında, uçları elde', 'Kolları yana, omuz hizasına kadar kaldır', 'Omuz hizasını geçme, yavaş indir', 'Kaburgada ağrı olursa bırak'],
     links: [],
     view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.sh[s]], l[LM.el[s]], a),
@@ -220,6 +273,27 @@ function frameAdvice(checks, lm) {
   return 'Üst vücudun görünmüyor: telefonu biraz yukarı eğ ya da geri git';
 }
 
+// Set özeti: en uç açı, ortalama hareket, hedefe ulaşan, tekrar süreleri, yorgunluk
+function summarizeSet(ex, reps) {
+  const n = reps.length, up = ex.dir === 'up';
+  if (!n) return { n: 0, peak: null, avgRange: 0, reached: 0, durations: [], fatigue: { level: 0, text: 'Tekrar yok' } };
+  const peak = up ? Math.max(...reps.map(r => r.extreme)) : Math.min(...reps.map(r => r.extreme));
+  const avgRange = Math.round(reps.reduce((a, r) => a + r.rangeDeg, 0) / n);
+  const durations = reps.map(r => +(r.total || 0).toFixed(1));
+  let fatigue = { level: 0, text: 'Değerlendirmek için en az 4 tekrar gerekir' };
+  if (n >= 4) {
+    const k = Math.max(2, Math.floor(n / 3)), avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+    const d0 = avg(durations.slice(0, k)), d1 = avg(durations.slice(-k));
+    const r0 = avg(reps.slice(0, k).map(r => r.rangeDeg)), r1 = avg(reps.slice(-k).map(r => r.rangeDeg));
+    const slow = d1 > d0 * 1.25, shrink = r1 < r0 * 0.85;
+    if (slow && shrink) fatigue = { level: 2, text: 'Belirgin yorulma: son tekrarlar hem yavaşladı hem kısaldı' };
+    else if (shrink) fatigue = { level: 1, text: 'Hareket açıklığı son tekrarlarda azaldı' };
+    else if (slow) fatigue = { level: 1, text: 'Son tekrarlarda biraz yavaşlama var' };
+    else fatigue = { level: 0, text: 'Tempo ve açıklık set boyunca dengeli' };
+  }
+  return { n, peak: Math.round(peak), avgRange, reached: reps.filter(r => r.reached).length, durations, fatigue };
+}
+
 // Pozisyon hazır mı: gereken eklemler holdSec boyunca kesintisiz görünür olmalı
 class ReadyGate {
   constructor(holdSec = 2) { this.hold = holdSec; this.since = null; }
@@ -258,7 +332,7 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
 
 </script>
 <script type="module">
@@ -299,7 +373,7 @@ const SAYI = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi',
 
 // ---------- Ses: komut (Chrome'un konuşma tanıma hizmeti) ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null, recOn = false;
-function cmdWanted() { return $('optCmd').checked && SR && (mode === 'hazirlik' || mode === 'set'); }
+function cmdWanted() { return $('optCmd').checked && SR && (mode === 'hazirlik' || mode === 'set' || mode === 'summary'); }
 function cmdSync() {
   if (cmdWanted() && !recOn) {
     try { rec = new SR(); rec.lang = 'tr-TR'; rec.continuous = true; rec.interimResults = true;
@@ -312,7 +386,8 @@ function cmdSync() {
 let lastIntent = 0;
 function onIntent(it) { const now = performance.now(); if (now - lastIntent < 1500) return; lastIntent = now;
   if (it === 'start' && mode === 'hazirlik') beginSet();
-  else if (it === 'stop' && mode === 'set') finishSet('Sesli komutla bitirildi.'); }
+  else if (it === 'stop' && mode === 'set') finishSet('Sesli komutla bitirildi.');
+  else if (mode === 'summary') { if (it === 'start') $('sumNext').click(); else if (it === 'stop') $('sumDone').click(); } }
 
 // ---------- Örnek videolar + set kayıtları: IndexedDB (yalnız bu cihaz) ----------
 const dbP = new Promise((ok, no) => { try { const r = indexedDB.open('egz-ornek', 2);
@@ -354,20 +429,22 @@ async function ensureModel() {
 }
 
 // ---------- Kamera ve akış ----------
-function stop() { running = false; stopRec(); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } clearTimeout(autoTimer); $('go').hidden = true; phase(''); mode = mode === 'file' ? 'file' : 'idle'; cmdSync(); }
+function stop() { running = false; stopRec(); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } clearTimeout(autoTimer); $('go').hidden = true; phase(''); mode = mode === 'file' ? 'file' : 'idle'; cmdSync(); handControl(null); }
 $('cam').onclick = async () => {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('status').innerHTML = '<small>Bu tarayıcı kameraya izin vermiyor. Uygulamayı https adresinden (slayerdie.github.io/ev-egzersiz) Chrome ile aç.</small>'; return; }
   try { say('Kamera açılıyor.', { urgent: true }); await ensureModel(); stop(); v.removeAttribute('src'); v.srcObject = null;
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
     v.srcObject = stream; await v.play(); setupZoom(); focusStage(); startPrep(); } catch (e) { $('status').innerHTML = '<small>Hata: ' + esc(e.message) + '</small>'; } };
 function startPrep() {
+  document.body.classList.add('session'); $('stage').classList.toggle('mirror', facing === 'user'); $('sLbl').textContent = 'SET ' + setNo() + ' · ' + EXERCISES[$('ex').value].ad.toUpperCase();
+  $('sFin').textContent = '✕ Vazgeç'; stat('HAZIRLIK · pozisyon al'); series = [];
   cv.width = v.videoWidth; cv.height = v.videoHeight; mode = 'hazirlik'; gate = new ReadyGate(2); lastAdvice = ''; readyAsked = false;
   counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0; $('go').hidden = false; phase('Hazırlık: pozisyon al');
   $('cue').textContent = 'Pozisyon al. Gereken eklemler yeşil olunca başlayabiliriz.';
   say('Pozisyonunu al. Seni yönlendireceğim.'); running = true; lastT = -1; cmdSync(); requestAnimationFrame(loop);
 }
 function onReady() {
-  if (readyAsked) return; readyAsked = true; phase('Pozisyon tamam');
+  if (readyAsked) return; readyAsked = true; phase('Pozisyon tamam'); stat('POZİSYON TAMAM · "başla" de');
   if ($('optCmd').checked && SR) { say('Pozisyon tamam. Başlayayım mı? Başla de.'); $('cue').textContent = 'Pozisyon tamam. "Başla" de ya da Başla düğmesine bas.';
     clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (mode !== 'hazirlik') return; say('Sesini duyamadım. Üç saniye sabit kal, başlıyorum.'); $('cue').textContent = 'Sesli komut algılanmadı: 3 sn sonra başlıyorum (ya da Başla düğmesine bas).'; autoTimer = setTimeout(() => { if (mode === 'hazirlik') beginSet(); }, 3000); }, 12000); }
   else { say('Pozisyon tamam. Başlamak için Başla düğmesine bas ya da üç saniye sabit kal.'); $('cue').textContent = 'Pozisyon tamam. Başla düğmesine bas; 3 sn sabit kalırsan kendim başlarım.';
@@ -376,16 +453,18 @@ function onReady() {
 async function beginSet() {
   if (mode !== 'hazirlik') return; clearTimeout(autoTimer); $('go').hidden = true;
   mode = 'countdown'; say('Üç, iki, bir, başla.', { urgent: true }); await countdown(3);
-  counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000;
+  counter.reset(); lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
   $('cue').textContent = 'Başla. Bitince "dur" de ya da Seti bitir.'; startRec(); cmdSync();
 }
 $('go').onclick = () => { if (mode === 'hazirlik') beginSet(); };
 function finishSet(note) {
-  const n = setReps.length; mode = 'idle'; stop();
-  $('cue').textContent = (note ? note + ' ' : '') + 'Set bitti: ' + n + ' tekrar. Aşağıya efor, nefes ve ağrıyı yazıp kaydet.';
-  say('Set bitti. ' + (SAYI[n] || n) + ' tekrar.', { urgent: true });
+  const n = setReps.length; stopRec(); clearTimeout(autoTimer); $('go').hidden = true;
+  mode = stream ? 'summary' : 'idle'; cmdSync(); stat('SET ÖZETİ');
+  $('cue').textContent = (note ? note + ' ' : '') + 'Set bitti: ' + n + ' tekrar.';
+  say('Set bitti. ' + (SAYI[n] || n) + ' tekrar. Özet ekranda.', { urgent: true });
+  showSummary(); setTimeout(attachSumVideo, 400);
 }
-$('fin').onclick = () => { if (mode === 'set' || mode === 'hazirlik' || mode === 'countdown') finishSet(); else stop(); };
+$('fin').onclick = () => { if (mode === 'set') finishSet(); else if (mode === 'hazirlik' || mode === 'countdown') endSession(); else stop(); };
 
 // Geniş açı
 let zoomCap = null;
@@ -427,23 +506,123 @@ function loop() {
   if (v.readyState >= 2 && tNow !== lastT) { lastT = tNow; processFrame(performance.now() / 1000, performance.now()); }
   (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(loop) : requestAnimationFrame(loop));
 }
+// ---------- Görünüm: iskelet, gövde, açı rozeti ----------
+const mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+function stat(t) { $('sStat').textContent = t; }
+const MIRROR = () => $('stage').classList.contains('mirror');
+function textAt(t, x, y) { if (MIRROR()) { ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1); ctx.fillText(t, 0, 0); ctx.restore(); } else ctx.fillText(t, x, y); }
+function drawPose(lm, side, e) {
+  const W = cv.width, H = cv.height, P = (i) => [lm[i].x * W, lm[i].y * H], lw = Math.max(3, W / 160);
+  ctx.save(); ctx.fillStyle = 'rgba(214,40,60,0.38)'; ctx.beginPath();
+  [11, 12, 24, 23].forEach((i, k) => { const [x, y] = P(i); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#6fb6ff'; ctx.lineWidth = lw; ctx.shadowColor = '#2b8cff'; ctx.shadowBlur = 14; ctx.lineCap = 'round';
+  for (const [a, b] of LINES) { const [x1, y1] = P(a), [x2, y2] = P(b); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+  ctx.shadowBlur = 0; ctx.fillStyle = '#d9ecff';
+  for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) { const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, lw * 1.1, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+const NEIGH = { knee: ['hip', 'ank'], hip: ['sh', 'knee'], el: ['sh', 'wr'], sh: ['hip', 'el'] };
+function drawAngle(lm, side, e, val) {
+  if (!e.vertex || !isFinite(val)) return;
+  const W = cv.width, H = cv.height, sides = e.both ? [0, 1] : [side];
+  for (const sd of sides) {
+    const V = lm[LM[e.vertex][sd]], [na, nb] = NEIGH[e.vertex], A = lm[LM[na][sd]], B = lm[LM[nb][sd]];
+    const vx = V.x * W, vy = V.y * H, a1 = Math.atan2(A.y * H - vy, A.x * W - vx), a2 = Math.atan2(B.y * H - vy, B.x * W - vx);
+    let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    const r = Math.max(28, W / 14); ctx.save(); ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = Math.max(2, W / 260);
+    ctx.beginPath(); ctx.arc(vx, vy, r, a1, a1 + d, d < 0); ctx.stroke();
+    const mid = a1 + d / 2, tx = vx + Math.cos(mid) * (r + W / 18), ty = vy + Math.sin(mid) * (r + W / 18);
+    const txt = Math.round(e.both ? e.metric(lm, sd, W / H) : val) + '°', fs = Math.max(16, Math.round(W / 26));
+    ctx.font = 'bold ' + fs + 'px sans-serif'; const tw = ctx.measureText(txt).width + fs * 0.9;
+    ctx.fillStyle = '#0f1720dd'; ctx.strokeStyle = '#2b8cff'; ctx.lineWidth = 2; const rx = tx - tw / 2, ry = ty - fs * 0.8, rh = fs * 1.5;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(rx, ry, tw, rh, rh / 2); else ctx.rect(rx, ry, tw, rh); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#eaf3ff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; textAt(txt, tx, ry + rh / 2); ctx.restore();
+  }
+}
+
+// ---------- El ile dokunmadan kontrol: elini omuz üstüne kaldır, işaret parmağıyla düğmeyi göster, 1,2 sn tut ----------
+let handOn = !!prefs.hand, dwellEl = null, dwellT0 = 0, airCool = 0;
+function setHand(on) { handOn = on; prefs.hand = on; savePrefs(); $('sHand').textContent = on ? '✋ El: açık' : '✋ El'; $('sHand').classList.toggle('ghost', !on); if (!on) $('aircur').style.display = 'none'; }
+$('sHand').onclick = () => { setHand(!handOn); say(handOn ? 'El kontrolü açık. Elini kaldırıp düğmeyi göster.' : 'El kontrolü kapalı.'); };
+setHand(handOn);
+function handControl(lm) {
+  if (window.__handTest) lm = window.__handTest;   // yalnız otomatik test için
+  const cur = $('aircur');
+  if (!handOn || !lm || mode === 'set' || mode === 'countdown' || mode === 'idle' || mode === 'file') { cur.style.display = 'none'; dwellEl = null; return; }
+  // kaldırılmış el (bilek omuz hizasında ya da üstünde); omzun üstündeki küçük alan tüm ekrana yayılır (sanal dokunmatik yüzey)
+  const shY = (lm[11].y + lm[12].y) / 2, shX = (lm[11].x + lm[12].x) / 2;
+  let hand = null; for (const [w, idx] of [[15, 19], [16, 20]]) if (lm[w].visibility > 0.5 && lm[w].y < shY + 0.02) { if (!hand || lm[w].y < lm[hand[0]].y) hand = [w, idx]; }
+  if (!hand) { cur.style.display = 'none'; dwellEl = null; return; }
+  const p = lm[hand[1]], fx = Math.min(1, Math.max(0, 0.5 + (MIRROR() ? -1 : 1) * (p.x - shX) * 2.2)), fy = Math.min(1, Math.max(0, (p.y - (shY - 0.30)) / 0.30));
+  const x = fx * window.innerWidth, y = fy * window.innerHeight;
+  cur.style.display = 'block'; cur.style.left = x + 'px'; cur.style.top = y + 'px';
+  const now = performance.now(); if (now < airCool) { cur.style.setProperty('--p', '0%'); return; }
+  const el = [...document.querySelectorAll('.air')].find(b => { if (b.hidden || !b.offsetParent && b.id !== 'go') return false; const q = b.getBoundingClientRect(); return q.width && x >= q.left && x <= q.right && y >= q.top && y <= q.bottom; });
+  if (el !== dwellEl) { dwellEl = el; dwellT0 = now; }
+  const prog = el ? Math.min(1, (now - dwellT0) / 1200) : 0; cur.style.setProperty('--p', Math.round(prog * 100) + '%');
+  if (el && prog >= 1) { airCool = now + 1500; dwellEl = null; cur.style.setProperty('--p', '0%'); el.click(); }
+}
+
+// ---------- Set özeti ----------
+let series = [], lastSummary = null;
+function setNo() { const ad = EXERCISES[$('ex').value].ad, today = new Date().toLocaleDateString('tr-TR'); return load().filter(r => r.hareket === ad && String(r.tarih).startsWith(today)).length + 1; }
+function drawLine(c, data, reps) {
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  if (data.length < 2) { g.fillStyle = '#8b99a8'; g.fillText('Veri yok', 10, 20); return; }
+  const t1 = data[data.length - 1][0], lo = Math.min(...data.map(d => d[1])) - 5, hi = Math.max(...data.map(d => d[1])) + 5, X = (t) => 30 + (t / t1) * (W - 40), Y = (a) => H - 18 - ((a - lo) / (hi - lo)) * (H - 30);
+  g.strokeStyle = '#1f3349'; g.fillStyle = '#8fb3e6'; g.font = '11px sans-serif'; for (const a of [lo + 5, (lo + hi) / 2, hi - 5]) { g.beginPath(); g.moveTo(30, Y(a)); g.lineTo(W - 10, Y(a)); g.stroke(); g.fillText(Math.round(a) + '°', 0, Y(a) + 4); }
+  g.fillText('0 sn', 30, H - 4); g.fillText(Math.round(t1) + ' sn', W - 40, H - 4);
+  g.strokeStyle = '#ff7a8a'; g.lineWidth = 2; g.beginPath(); data.forEach(([t, a], i) => i ? g.lineTo(X(t), Y(a)) : g.moveTo(X(t), Y(a))); g.stroke();
+  g.fillStyle = '#2b8cff'; for (const r of reps) if (r.rel != null) { g.beginPath(); g.arc(X(r.rel), Y(r.extreme), 4, 0, 7); g.fill(); }
+}
+function drawBars(c, reps) {
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  if (!reps.length) return; const mx = Math.max(...reps.map(r => r.total || 0), 3), bw = Math.min(40, (W - 20) / reps.length - 6);
+  reps.forEach((r, i) => { const h = ((r.total || 0) / mx) * (H - 34), x = 10 + i * (bw + 6); g.fillStyle = r.fast ? '#f0a020' : '#2b8cff'; g.fillRect(x, H - 18 - h, bw, h);
+    g.fillStyle = '#8fb3e6'; g.font = '11px sans-serif'; g.textAlign = 'center'; g.fillText(r.n, x + bw / 2, H - 4); g.fillText((r.total || 0).toFixed(1), x + bw / 2, H - 22 - h); });
+}
+function showSummary() {
+  const e = EXERCISES[$('ex').value], S = summarizeSet(e, setReps), dur = series.length ? series[series.length - 1][0] : 0; lastSummary = S;
+  $('sumLbl').textContent = 'SET ' + setNo() + ' · ' + e.ad.toUpperCase(); $('sumN').textContent = S.n; $('sumT').textContent = mmss(dur);
+  $('sumPeak').textContent = S.peak == null ? '–' : S.peak + '°'; $('sumAvg').textContent = S.n ? 'ort. ' + S.avgRange + '° hareket' : '';
+  $('sumReach').textContent = S.n ? 'Hedef açıya (' + e.target + '°) ulaşan: ' + S.reached + '/' + S.n : '';
+  $('sumFat').textContent = S.fatigue.text; $('fatI').style.width = [20, 55, 90][S.fatigue.level] + '%'; $('fatI').style.background = ['#2fbf71', '#f0a020', '#e5484d'][S.fatigue.level];
+  $('sumChartInfo').textContent = S.n ? 'nokta = tekrarın en uç anı' : '';
+  for (const [a, b] of [['sRpe', 'rpe'], ['sBorg', 'borg'], ['sPain', 'pain'], ['sHrA', 'hrAvgIn'], ['sHrM', 'hrMaxIn'], ['sNote', 'note']]) $(a).value = $(b).value;
+  if (hrSamples.length) { const h = hrSamples.map(x => x[1]); $('sHrA').value = Math.round(h.reduce((p, q) => p + q, 0) / h.length); $('sHrM').value = Math.max(...h); }
+  $('sumMsg').textContent = ''; $('sum').classList.add('on'); $('sum').scrollTop = 0;
+  requestAnimationFrame(() => { drawLine($('sumChart'), series, setReps); drawBars($('sumBars'), setReps); });
+}
+function attachSumVideo() { if (recBlob) { $('sumVid').src = URL.createObjectURL(recBlob); $('sumVid').hidden = false; $('sumNoVid').hidden = true; $('sumVid').play().catch(() => {}); } else { $('sumVid').hidden = true; $('sumNoVid').hidden = !$('sum').classList.contains('on'); } }
+async function sumSave() {
+  for (const [a, b] of [['sRpe', 'rpe'], ['sBorg', 'borg'], ['sPain', 'pain'], ['sHrA', 'hrAvgIn'], ['sHrM', 'hrMaxIn'], ['sNote', 'note']]) $(b).value = $(a).value;
+  const ok = await saveEntry(); if (!ok) { $('sumMsg').textContent = $('saveMsg').textContent; say('Değerlerde hata var, düzelt.'); } return ok;
+}
+function closeSum() { $('sum').classList.remove('on'); try { $('sumVid').pause(); } catch (e) {} }
+$('sumNext').onclick = async () => { if (!(await sumSave())) return; closeSum(); if (Number($('pain').value) >= 4) { endSession(); return; } say('Kaydedildi. Sonraki set için pozisyon al.'); startPrep(); };
+$('sumDone').onclick = async () => { if (!(await sumSave())) return; closeSum(); endSession(); say('Kaydedildi. Antrenman bitti.'); };
+$('sumDrop').onclick = () => { recBlob = null; setReps = []; series = []; closeSum(); endSession(); };
+function endSession() { stop(); document.body.classList.remove('session'); $('aircur').style.display = 'none'; window.scrollTo(0, 0); }
+$('sFin').onclick = () => { if (mode === 'set') finishSet(); else if (mode === 'hazirlik' || mode === 'countdown') endSession(); };
+$('sClose').onclick = () => { closeSum(); endSession(); };
+
 function processFrame(tNow, ts) {
   const r = landmarker.detectForVideo(v, ts);
   frames++; const nowP = performance.now(); if (nowP - fpsT > 1000) { $('diag').textContent = 'Tanı: ' + Math.round(frames * 1000 / (nowP - fpsT)) + ' kare/sn, vücut: ' + (r.landmarks?.length ? 'görünüyor' : 'yok'); frames = 0; fpsT = nowP; }
   ctx.clearRect(0, 0, cv.width, cv.height);
   const lm = r.landmarks?.[0], e = EXERCISES[$('ex').value];
   if (!lm) {
-    $('frame').innerHTML = ''; const m = 'Seni göremiyorum. Biraz geri git, gerekirse telefonu yatay çevir.';
+    $('frame').innerHTML = ''; handControl(null); const m = 'Seni göremiyorum. Biraz geri git, gerekirse telefonu yatay çevir.';
     $('cue').textContent = m; if (mode === 'hazirlik') { gate.update(false, tNow); advise(m); }
     composite(); return;
   }
   const aspect = v.videoWidth / v.videoHeight, side = lock.update(lm);
-  ctx.strokeStyle = '#a7f432'; ctx.lineWidth = 4;
-  for (const [a, b] of LINES) { ctx.beginPath(); ctx.moveTo(lm[a].x * cv.width, lm[a].y * cv.height); ctx.lineTo(lm[b].x * cv.width, lm[b].y * cv.height); ctx.stroke(); }
+  drawPose(lm, side, e);
   const fc = frameCheck(e, lm, side), adv = frameAdvice(fc, lm);
   $('frame').innerHTML = fc.map(x => '<span class="' + (x.ok ? 'ok' : 'no') + '">' + (x.ok ? '✓ ' : '✗ ') + x.ad + '</span>').join('');
   const val = measure(e, lm, side, aspect);
-  ctx.fillStyle = '#fff'; ctx.font = '28px sans-serif'; ctx.fillText(Math.round(val) + '°', 12, cv.height - 16);
+  drawAngle(lm, side, e, val);
+  handControl(lm);
   if (mode === 'hazirlik') {
     if (adv) { readyAsked = false; clearTimeout(autoTimer); phase('Hazırlık: pozisyon al'); $('cue').textContent = adv; advise(adv); }
     if (gate.update(!adv, tNow)) onReady();
@@ -451,6 +630,7 @@ function processFrame(tNow, ts) {
   }
   if (mode !== 'set' && mode !== 'file') { composite(); return; }
   const rep = counter.update(val, tNow);
+  if (mode === 'set') { const rt = tNow - setT0; if (!series.length || rt - series[series.length - 1][0] >= 0.1) series.push([+rt.toFixed(2), Math.round(val)]); stat('SAYIYOR · ' + mmss(rt)); }
   $('pb').style.width = Math.min(100, counter.p * 100) + '%';
   let cue = '';
   const tilt = trunkTilt(lm[LM.hip[side]], lm[LM.sh[side]], aspect);
@@ -472,7 +652,8 @@ function advise(m) { if (m !== lastAdvice) { lastAdvice = m; say(m, { key: 'adv'
 let recCanvas = null, recCtx = null, mr = null, chunks = [], recBlob = null, recMime = '', setT0 = 0;
 function composite() {
   if (!mr || mr.state !== 'recording') return;
-  recCtx.drawImage(v, 0, 0, recCanvas.width, recCanvas.height); recCtx.drawImage(cv, 0, 0, recCanvas.width, recCanvas.height);
+  recCtx.save(); if (MIRROR()) { recCtx.translate(recCanvas.width, 0); recCtx.scale(-1, 1); }
+  recCtx.drawImage(v, 0, 0, recCanvas.width, recCanvas.height); recCtx.drawImage(cv, 0, 0, recCanvas.width, recCanvas.height); recCtx.restore();
   recCtx.fillStyle = '#fff'; recCtx.font = 'bold ' + Math.round(recCanvas.height / 9) + 'px sans-serif'; recCtx.textAlign = 'right';
   recCtx.fillText($('n').textContent, recCanvas.width - 16, recCanvas.height / 9 + 8); recCtx.textAlign = 'left';
   if (hrNow) { recCtx.fillStyle = '#ff6b6b'; recCtx.font = 'bold 28px sans-serif'; recCtx.fillText('❤ ' + hrNow, 14, 40); }
@@ -487,7 +668,7 @@ function startRec() {
     const st = recCanvas.captureStream(15); chunks = [];
     mr = new MediaRecorder(st, recMime ? { mimeType: recMime, videoBitsPerSecond: 900000 } : { videoBitsPerSecond: 900000 });
     mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-    mr.onstop = () => { recBlob = chunks.length ? new Blob(chunks, { type: recMime || 'video/webm' }) : null; window.__recSize = recBlob ? recBlob.size : 0; $('saveMsg').textContent = recBlob ? 'Set videosu hazır (' + (recBlob.size / 1e6).toFixed(1) + ' MB); "Seti kaydet" ile saklanır.' : ''; };
+    mr.onstop = () => { recBlob = chunks.length ? new Blob(chunks, { type: recMime || 'video/webm' }) : null; window.__recSize = recBlob ? recBlob.size : 0; $('saveMsg').textContent = recBlob ? 'Set videosu hazır (' + (recBlob.size / 1e6).toFixed(1) + ' MB); "Seti kaydet" ile saklanır.' : ''; if ($('sum').classList.contains('on')) attachSumVideo(); };
     mr.start(1000); composite();
   } catch (e) { mr = null; }
 }
@@ -522,21 +703,24 @@ function render() { const L = load();
     '<td>' + (r.video_id ? '<button data-i="' + i + '">▶ İzle</button>' : '') + '</td></tr>').join('');
   $('log').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => openPlay(Number(b.dataset.i))); }
 const in010 = (id) => { const x = $(id).value; if (x === '') return true; const n = Number(x); return n >= 0 && n <= 10; };
-$('save').onclick = async () => {
+async function saveEntry() {
   const bad = [['rpe', 'Efor'], ['borg', 'Nefes darlığı'], ['pain', 'Ağrı']].filter(([id]) => !in010(id)).map(([, a]) => a);
   for (const [id, a] of [['hrAvgIn', 'Nabız ort.'], ['hrMaxIn', 'Nabız maks.']]) { const x = $(id).value; if (x !== '' && !(Number(x) >= 30 && Number(x) <= 230)) bad.push(a + ' (30–230)'); }
-  if (bad.length) { $('saveMsg').textContent = bad.join(', ') + ' geçersiz (efor/nefes/ağrı 0–10). Düzeltip tekrar kaydet.'; return; }
+  if (bad.length) { $('saveMsg').textContent = bad.join(', ') + ' geçersiz (efor/nefes/ağrı 0–10). Düzeltip tekrar kaydet.'; return false; }
   const L = load(), e = EXERCISES[$('ex').value], hrs = hrSamples.map(x => x[1]);
   const entry = { tarih: new Date().toLocaleString('tr-TR'), hareket: e.ad, tekrar: setReps.length, yuk: $('load').value, rpe: $('rpe').value, borg: $('borg').value, agri: $('pain').value, not: $('note').value,
     hizli_tekrar: setReps.filter(r => r.fast).length, hedefe_ulasan: setReps.filter(r => r.reached).length, ort_hareket_derece: setReps.length ? Math.round(setReps.reduce((a, r) => a + r.rangeDeg, 0) / setReps.length) : 0,
     ort_tekrar_sn: setReps.length ? +(setReps.reduce((a, r) => a + (r.total || 0), 0) / setReps.length).toFixed(1) : 0,
     nabiz_ort: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : ($('hrAvgIn').value || ''), nabiz_max: hrs.length ? Math.max(...hrs) : ($('hrMaxIn').value || ''), nabiz_kaynak: hrs.length ? 'canlı (Bluetooth)' : (($('hrAvgIn').value || $('hrMaxIn').value) ? 'saatten elle' : ''),
-    tekrarlar: setReps.map(r => ({ n: r.n, sn: +(r.rel ?? 0).toFixed(1), derece: r.rangeDeg, hedef: r.reached, hizli: r.fast, sure: +(r.total || 0).toFixed(1) })), video_id: '' };
+    tekrarlar: setReps.map(r => ({ n: r.n, sn: +(r.rel ?? 0).toFixed(1), derece: r.rangeDeg, hedef: r.reached, hizli: r.fast, sure: +(r.total || 0).toFixed(1) })), video_id: '',
+    yorgunluk: lastSummary && setReps.length ? lastSummary.fatigue.text : '', aci_seri: series.filter((_, i) => i % 2 === 0) };
   if (recBlob) { const id = 'rec-' + Date.now(); try { await idb('readwrite', (st) => st.put({ blob: recBlob, mime: recMime }, id), 'rec'); entry.video_id = id; } catch (er) { $('saveMsg').textContent = 'Video saklanamadı (yer yetersiz olabilir); set bilgisi kaydedildi.'; } }
   L.push(entry); localStorage.setItem(KEY, JSON.stringify(L)); render(); recBlob = null; $('hrAvgIn').value = ''; $('hrMaxIn').value = ''; hrSamples = []; setReps = []; counter.reset(); $('n').textContent = 0;
   if (!$('saveMsg').textContent.startsWith('Video saklanamadı')) $('saveMsg').textContent = 'Kaydedildi' + (entry.video_id ? ' (video ile).' : '.');
   if (Number($('pain').value) >= 4) { $('cue').textContent = 'Ağrı yüksek yazıldı: bir sonraki seti yapma, hekime/fizyoterapiste haber ver.'; say('Ağrı yüksek. Bir sonraki seti yapma, hekimine haber ver.'); }
-};
+  series = []; lastSummary = null; return true;
+}
+$('save').onclick = () => saveEntry();
 // Oynatıcı: tekrarlara atla
 let playIdx = -1, playUrl = null;
 async function openPlay(i) {
@@ -565,6 +749,6 @@ const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)'
 if (IOS) { $('iosBar').hidden = STANDALONE; if (!navigator.bluetooth) { $('hrBtn').textContent = '❤ Nabız: Apple Watch (bilgi)'; $('hrBtn').onclick = () => { $('hrHelp').open = true; $('hrHelp').scrollIntoView({ block: 'center' }); }; } }
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist().catch(() => {}); }); } catch (e) {}
 render(); showDemo();
-window.__app = { ensureModel, get reps() { return setReps; }, get mode() { return mode; }, beginSet, onIntent, onHR };
+window.__app = { ensureModel, get reps() { return setReps; }, get mode() { return mode; }, beginSet, onIntent, onHR, handControl, setHand, get series() { return series; } };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script></body></html>

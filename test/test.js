@@ -57,7 +57,14 @@ const g = new ReadyGate(2); assert(!g.update(true, 0)); assert(!g.update(true, 1
 assert.strictEqual(voiceIntent('Başla'), 'start'); assert.strictEqual(voiceIntent('tamam hazırım'), 'start'); assert.strictEqual(voiceIntent('dur'), 'stop'); assert.strictEqual(voiceIntent('bitir lütfen'), 'stop'); assert.strictEqual(voiceIntent('merhaba'), null);
 // nabız: 8 bit ve 16 bit biçim
 assert.strictEqual(parseHR([0x00, 72]), 72); assert.strictEqual(parseHR([0x01, 0x2c, 0x01]), 300); assert.strictEqual(parseHR([]), null);
-const { migrateLog } = require('../src/core.js');
+const { migrateLog, summarizeSet } = require('../src/core.js');
+const mk2 = (n, dur, rng) => Array.from({ length: n }, (_, i) => ({ extreme: 170 - rng[i], rangeDeg: rng[i], reached: rng[i] >= 60, total: dur[i] }));
+let S1 = summarizeSet(EXERCISES.squat, mk2(6, [3, 3, 3.1, 3, 3.2, 3], [62, 63, 61, 62, 60, 62]));
+assert.strictEqual(S1.n, 6); assert.strictEqual(S1.peak, 107); assert.strictEqual(S1.fatigue.level, 0); assert.strictEqual(S1.reached, 6);
+S1 = summarizeSet(EXERCISES.squat, mk2(6, [3, 3, 3.2, 3.8, 4.2, 4.4], [62, 62, 58, 50, 46, 44]));
+assert.strictEqual(S1.fatigue.level, 2, S1.fatigue.text);
+assert.strictEqual(summarizeSet(EXERCISES.squat, []).n, 0);
+assert.strictEqual(summarizeSet(EXERCISES.bridge, [{ extreme: 178, rangeDeg: 50, reached: true, total: 3 }]).peak, 178);
 const L0 = [{ agri: '12', rpe: '', borg: '', not: '' }, { agri: '2', rpe: '4', borg: '1', not: 'iyi' }];
 assert.strictEqual(migrateLog(L0), 1); assert.strictEqual(L0[0].agri, ''); assert(L0[0].not.includes('"12"')); assert.strictEqual(L0[1].agri, '2'); assert.strictEqual(migrateLog(L0), 0);
 console.log('TÜM TESTLER GEÇTİ (tempo düzeltmesi, hazır kapısı, sesli komut, nabız dahil)');
