@@ -350,6 +350,30 @@ class ViewMeter {
   kind() { if (this.q.length < Math.ceil(this.n / 2)) return null; const y = this.q.filter(k => k === 'yan').length; return y * 2 > this.q.length ? 'yan' : 'ön'; }
 }
 
+// ---------- Apple Sağlık nabız eşleştirme ----------
+// "13.12.2026 14:05:15" (tr-TR yerel) → epoch ms
+function parseTrDate(s) { const m = String(s || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/); return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)).getTime() : NaN; }
+// "2026-12-13 14:05:20 +0300" (Sağlık dışa aktarım) ya da ISO 8601 (Kestirme) → epoch ms
+function parseHkDate(s) { s = String(s || '').trim(); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?$/);
+  if (!m) { const t = Date.parse(s); return isNaN(t) ? NaN : t; }
+  const base = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)); if (!m[7]) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime();
+  if (m[7] === 'Z') return base; const sg = m[7][0] === '-' ? -1 : 1, hh = +m[7].slice(1, 3), mm = +m[7].slice(-2); return base - sg * (hh * 60 + mm) * 60000; }
+// Sağlık export.xml parçasından nabız kayıtları: [[ms, bpm], ...]
+function hrFromXml(text) { const out = [], re = /<Record\b[^>]*type="HKQuantityTypeIdentifierHeartRate"[^>]*>/g; let m;
+  while ((m = re.exec(text))) { const r = m[0], sd = r.match(/startDate="([^"]+)"/), v = r.match(/\svalue="([\d.]+)"/); if (sd && v) { const t = parseHkDate(sd[1]); if (isFinite(t)) out.push([t, +v[1]]); } } return out; }
+// Kestirme çıktısı: her satır "tarih,değer" (ya da ; / sekme)
+function hrFromCsv(text) { const out = []; for (const line of String(text).split(/\r?\n/)) { const p = line.split(/[,;\t]/); if (p.length < 2) continue; const v = parseFloat(p[p.length - 1].replace(/[^\d.]/g, '')), t = parseHkDate(p.slice(0, -1).join(',')); if (isFinite(t) && v > 25 && v < 250) out.push([t, v]); } return out; }
+// Setin zaman penceresi: yeni kayıtlarda başlangıç/bitiş var; eskilerde kayıt anı ve set süresinden yaklaşık
+function setWindow(e) { if (e.baslangic_ms && e.bitis_ms) return [e.baslangic_ms, e.bitis_ms, 'tam'];
+  const end = parseTrDate(e.tarih); if (!isFinite(end)) return null; const dur = (e.aci_seri && e.aci_seri.length ? e.aci_seri[e.aci_seri.length - 1][0] : 0) || (e.sure_dk || 0) * 60 || 90;
+  return [end - (dur + 180) * 1000, end, 'yaklaşık']; }
+// Nabız örneklerini setlere eşleştir; elle girilmiş değer varsa ayrı alana yazar
+function matchHR(entries, samples) { let n = 0; const S = [...samples].sort((a, b) => a[0] - b[0]);
+  for (const e of entries) { const w = setWindow(e); if (!w) continue; const v = S.filter(([t]) => t >= w[0] && t <= w[1] + 30000).map(x => x[1]); if (!v.length) continue;
+    const ort = Math.round(v.reduce((a, b) => a + b, 0) / v.length), mx = Math.round(Math.max(...v)), manual = e.nabiz_kaynak && !/Sağlık/.test(e.nabiz_kaynak) && (e.nabiz_ort || e.nabiz_max);
+    if (manual) Object.assign(e, { saglik_nabiz_ort: ort, saglik_nabiz_max: mx }); else Object.assign(e, { nabiz_ort: ort, nabiz_max: mx, nabiz_kaynak: 'Apple Sağlık' });
+    Object.assign(e, { saglik_ornek: v.length, saglik_eslesme: w[2] }); n++; } return n; }
+
 // Kardiyo: son 30 sn'deki devirden dakikada devir
 function cadence(reps, now, win = 30) { const r = reps.filter(x => now - (x.rel ?? x.t) <= win); if (r.length < 2) return 0; const span = Math.max(5, Math.min(win, now - (r[0].rel ?? r[0].t))); return Math.round(r.length / span * 60); }
 
@@ -428,4 +452,4 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { cadence, pickPose, legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { parseTrDate, parseHkDate, hrFromXml, hrFromCsv, setWindow, matchHR, cadence, pickPose, legAbd, footPitch, legSpread, viewDepth, viewKind, ViewMeter, VIEW_MSG, DEMOS, demoPose, sideRig, SEGL, HoldTimer, thighBack, wristSpread, viewRatio, viewAdvice, summarizeSet, migrateLog, ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };

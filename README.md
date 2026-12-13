@@ -99,3 +99,6 @@ Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve 
 
 ## Sürüm egz-v16 (13.12.2026)
 - **Eliptik bisiklet:** yandan diz açısı salınımı devir olarak sayılır; ekranda süre ve dakikada devir (son 30 sn), her dakika sesli bilgi, hedef 10 dk; her devir sesli sayılmaz. Gövde öne/kola yaslanırsa uyarı. Kayıtta süre (dk) ve ortalama devir/dk.
+
+## Sürüm egz-v17 (13.12.2026)
+- **Apple Sağlık nabız eşleştirme:** "❤ Sağlık nabzını ekle" ile Sağlık dışa aktarımındaki export.xml (akış halinde, 60 MB+ denendi) ya da Kestirme çıktısı CSV (tarih,değer) okunur; setlerin zaman aralığındaki nabız ortalama/maksimumu sete yazılır. Yeni setlerde başlangıç-bitiş zamanı kaydedilir (tam eşleşme); eskilerde kayıt anı ve set süresinden yaklaşık. Elle girilmiş nabız korunur, Sağlık değeri ayrı alana yazılır. Veri telefondan çıkmaz.

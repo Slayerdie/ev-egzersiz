@@ -126,6 +126,18 @@ if (require('fs').existsSync(KISISEL)) for (const [r, n] of require(KISISEL).map
 { const { cadence } = require('../src/core.js'); let s = []; for (let i = 0; i < 600; i++) { const tt = i / 10; s.push([145 + 20 * Math.cos(tt / 1.1 * 2 * Math.PI), tt]); }
   const c = new RepCounter(EXERCISES.elliptical); for (const [v, tt] of s) { const r = c.update(v, tt); if (r) r.rel = tt; }
   assert(c.reps.length >= 50 && c.reps.length <= 55, 'eliptik devir ' + c.reps.length); const cd = cadence(c.reps, 60); assert(cd >= 50 && cd <= 58, 'kadans ' + cd); }
+// Apple Sağlık eşleştirme
+{ const { parseTrDate, parseHkDate, hrFromXml, hrFromCsv, matchHR } = require('../src/core.js');
+  const t0 = parseHkDate('2026-12-13 14:05:20 +0300'); assert.strictEqual(new Date(t0).toISOString(), '2026-12-13T11:05:20.000Z');
+  assert.strictEqual(parseHkDate('2026-12-13T14:05:20+03:00'), t0);
+  const xml = '<HealthData><Record type="HKQuantityTypeIdentifierStepCount" startDate="2026-12-13 14:05:00 +0300" value="40"/>' + [0, 10, 20, 30, 40].map((s, i) => '<Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Watch" unit="count/min" creationDate="x" startDate="2026-12-13 14:0' + (5 + Math.floor(s / 60)) + ':' + String(20 + s).padStart(2, '0') + ' +0300" endDate="y" value="' + (90 + i * 5) + '"/>').join('') + '</HealthData>';
+  const S = hrFromXml(xml); assert.strictEqual(S.length, 5); assert.strictEqual(S[4][1], 110);
+  assert.strictEqual(hrFromCsv('2026-12-13T14:05:20+03:00,96\nbaşlık,abc\n2026-12-13T14:05:30+03:00;101').length, 2);
+  process.env.TZ; const end = new Date(t0 + 60000); const tr = end.toLocaleString('tr-TR', { timeZone: undefined });
+  const E1 = { tarih: '', baslangic_ms: t0 - 5000, bitis_ms: t0 + 45000, nabiz_ort: '', nabiz_kaynak: '' }, E2 = { tarih: '', baslangic_ms: t0, bitis_ms: t0 + 45000, nabiz_ort: 88, nabiz_max: 99, nabiz_kaynak: 'saatten elle' };
+  assert.strictEqual(matchHR([E1, E2], S), 2); assert.strictEqual(E1.nabiz_ort, 100); assert.strictEqual(E1.nabiz_max, 110); assert.strictEqual(E1.nabiz_kaynak, 'Apple Sağlık');
+  assert.strictEqual(E2.nabiz_ort, 88); assert.strictEqual(E2.saglik_nabiz_max, 110);
+  assert(isFinite(parseTrDate('13.12.2026 14:05:15'))); }
 console.log('TÜM TESTLER GEÇTİ (yeni ölçümler, süre tutma, sıçrama kapısı dahil)');
 console.log('TÜM TESTLER GEÇTİ (tempo düzeltmesi, hazır kapısı, sesli komut, nabız dahil)');
 console.log('TÜM TESTLER GEÇTİ: açı, uyarlanır sayaç (6 squat, sığ tekrar, hedef/hız bayrakları, aykırı kare), köprü, gürültü, küçük genlik, taraf kilidi');

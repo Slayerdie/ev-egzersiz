@@ -144,7 +144,7 @@ body.session #phase{display:none!important}
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
 <div id="status"><small>Model henüz yüklenmedi.</small></div>
-<small id="diag"></small> <small style="opacity:.6">· Sürüm v16 (eliptik bisiklet)</small>
+<small id="diag"></small> <small style="opacity:.6">· Sürüm v17 (Apple Sağlık nabız eşleştirme)</small>
 <h3>Geçmiş setler</h3>
 <details id="manual"><summary>Elle set ekle (kamera olmadan)</summary>
 <div class="f">
@@ -157,7 +157,7 @@ body.session #phase{display:none!important}
  <div style="grid-column:span 3"><label>Not</label><input id="note"></div>
 </div>
 <div class="row"><button id="save" class="p">Seti kaydet</button></div></details>
-<div class="row"><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="imp" type="button">Yedek yükle (JSON)</button><input id="impFile" type="file" accept="application/json,.json" hidden><button id="clr" class="d">Kayıtları sil</button></div>
+<div class="row"><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="imp" type="button">Yedek yükle (JSON)</button><button id="hk" type="button">❤ Sağlık nabzını ekle</button><input id="hkFile" type="file" accept=".xml,.csv,.txt,.json,text/xml,text/csv,text/plain" hidden><input id="impFile" type="file" accept="application/json,.json" hidden><button id="clr" class="d">Kayıtları sil</button></div>
 <small id="saveMsg"></small>
 <table id="log"></table>
 <small>Kayıtlar ve set videoları yalnız bu telefonun tarayıcısında durur (sunucuya gitmez). Uygulamanın verisini silersen ya da tarayıcı verisini temizlersen kaybolur; düzenli CSV/JSON indir.</small>
@@ -212,7 +212,7 @@ function savePrefs() { try { localStorage.setItem('egz_prefs', JSON.stringify(pr
   for (const [gk, gl] of GR) { const og = document.createElement('optgroup'); og.label = gl;
     for (const [k, e] of Object.entries(EXERCISES)) { const grp = e.grp || (KDZ0.includes(k) ? 'kdz' : DEN0.includes(k) ? 'den' : 'ust'); if (grp === gk) og.appendChild(new Option(e.ad, k)); }
     $('ex').appendChild(og); } }
-let personC = null, formErrN = 0, pipOn = false, cardioMin = 0;
+let personC = null, formErrN = 0, pipOn = false, cardioMin = 0, setStartMs = 0, setEndMs = 0;
 function pipShow(on) {
   on = on && prefs.pip !== false; $('pip').hidden = !on; pipOn = on; const hasV = !!$('pipV').getAttribute('src');
   $('pipV').hidden = !hasV; $('pipC').hidden = hasV;
@@ -403,13 +403,14 @@ function onReady() {
 async function beginSet() {
   if (mode !== 'hazirlik') return; clearTimeout(autoTimer); $('go').hidden = true;
   mode = 'countdown'; say('Üç. İki. Bir. Başla.', { urgent: true }); await countdown(3);
-  viewStat = { yan: 0, 'ön': 0 }; formErrN = 0; cardioMin = 0; counter.reset(); if (holdT) { holdT.reset(); holdT.said = 0; } lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
+  viewStat = { yan: 0, 'ön': 0 }; formErrN = 0; cardioMin = 0; setStartMs = Date.now(); setEndMs = 0; counter.reset(); if (holdT) { holdT.reset(); holdT.said = 0; } lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
   $('cue').textContent = 'Başla. Bitince "dur" de ya da Seti bitir.'; lastFrameAt = performance.now(); setTimeout(() => { if (mode === 'set') { startRec(); if (v.paused) v.play().catch(() => {}); } }, 600); cmdSync();
 }
 $('go').onclick = () => { if (mode !== 'hazirlik') return; const e = EXERCISES[$('ex').value], vk = vm.kind();
   if (e.view && vk && vk !== e.view && performance.now() - goWarnAt > 6000) { goWarnAt = performance.now(); say(VIEW_MSG[e.view] + ' Yine de başlamak için tekrar bas.', { urgent: true }); $('cue').textContent = VIEW_MSG[e.view] + ' Yine de başlamak için Başla\'ya tekrar bas.'; return; }
   beginSet(); };
 function finishSet(note) {
+  setEndMs = Date.now();
   if (holdT) holdT.res = holdT.finish();
   const n = holdT ? Math.round(holdT.res.total) : setReps.length; stopRec(); clearTimeout(autoTimer); $('go').hidden = true;
   mode = stream ? 'summary' : 'idle'; cmdSync(); stat('SET ÖZETİ');
@@ -698,7 +699,7 @@ async function saveEntry() {
   for (const [id, a] of [['hrAvgIn', 'Nabız ort.'], ['hrMaxIn', 'Nabız maks.']]) { const x = $(id).value; if (x !== '' && !(Number(x) >= 30 && Number(x) <= 230)) bad.push(a + ' (30–230)'); }
   if (bad.length) { $('saveMsg').textContent = bad.join(', ') + ' geçersiz (efor/nefes/ağrı 0–10). Düzeltip tekrar kaydet.'; return false; }
   const L = load(), e = EXERCISES[$('ex').value], hrs = hrSamples.map(x => x[1]);
-  const entry = { tarih: new Date().toLocaleString('tr-TR'), hareket: e.ad, tekrar: setReps.length, yuk: $('load').value, rpe: $('rpe').value, borg: $('borg').value, agri: $('pain').value, not: $('note').value,
+  const entry = { tarih: new Date().toLocaleString('tr-TR'), baslangic_ms: setStartMs || undefined, bitis_ms: setEndMs || undefined, hareket: e.ad, tekrar: setReps.length, yuk: $('load').value, rpe: $('rpe').value, borg: $('borg').value, agri: $('pain').value, not: $('note').value,
     hizli_tekrar: setReps.filter(r => r.fast).length, hedefe_ulasan: setReps.filter(r => r.reached).length, ort_hareket_derece: setReps.length ? Math.round(setReps.reduce((a, r) => a + r.rangeDeg, 0) / setReps.length) : 0,
     ort_tekrar_sn: setReps.length ? +(setReps.reduce((a, r) => a + (r.total || 0), 0) / setReps.length).toFixed(1) : 0,
     nabiz_ort: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : ($('hrAvgIn').value || ''), nabiz_max: hrs.length ? Math.max(...hrs) : ($('hrMaxIn').value || ''), nabiz_kaynak: hrs.length ? 'canlı (Bluetooth)' : (($('hrAvgIn').value || $('hrMaxIn').value) ? 'saatten elle' : ''),
@@ -735,6 +736,21 @@ $('pDel').onclick = async () => { const L = load(), r = L[playIdx]; if (!r || !c
   await idb('readwrite', (st) => st.delete(r.video_id), 'rec'); r.video_id = ''; localStorage.setItem(KEY, JSON.stringify(L)); $('pClose').click(); render(); };
 function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
 $('json').onclick = () => dl('egzersiz-kayit.json', JSON.stringify(load(), null, 1), 'application/json');
+$('hk').onclick = () => $('hkFile').click();
+// Apple Sağlık: export.xml (Sağlık → profil → Tüm Sağlık Verilerini Dışa Aktar; zip Dosyalar'da açılır) ya da Kestirme'nin nabiz.csv'si.
+// Büyük XML akış halinde okunur; yalnız kayıtlı setlerin zaman aralığındaki nabız örnekleri tutulur.
+$('hkFile').onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  const L = load(); const W = L.map(setWindow).filter(Boolean); if (!W.length) { $('saveMsg').textContent = 'Eşleştirilecek set kaydı yok.'; return; }
+  const lo = Math.min(...W.map(w => w[0])), hi = Math.max(...W.map(w => w[1])) + 60000, keep = (s) => s.filter(([t]) => t >= lo && t <= hi);
+  let samples = []; try {
+    if (/\.xml$/i.test(f.name) || f.type.includes('xml')) { const rd = f.stream().pipeThrough(new TextDecoderStream()).getReader(); let buf = '', read = 0;
+      for (;;) { const { value, done } = await rd.read(); if (done) break; buf += value; read += value.length; const cut = buf.lastIndexOf('>') + 1; samples.push(...keep(hrFromXml(buf.slice(0, cut)))); buf = buf.slice(cut);
+        if (read % (8 << 20) < value.length) $('saveMsg').textContent = 'Sağlık verisi okunuyor… ' + Math.round(read / 1048576) + ' MB'; }
+      samples.push(...keep(hrFromXml(buf))); }
+    else samples = keep(hrFromCsv(await f.text()));
+    const n = matchHR(L, samples); localStorage.setItem(KEY, JSON.stringify(L)); render();
+    $('saveMsg').textContent = n ? n + ' sete Apple Sağlık nabzı eklendi (' + samples.length + ' örnek). Eski setlerde zaman yaklaşık; yeni setlerde başlangıç-bitiş tam.' : 'Setlerin zamanında nabız örneği bulunamadı (' + samples.length + ' örnek). Antrenman sırasında saatte antrenman başlatılırsa sık örnek kaydedilir.';
+  } catch (er) { $('saveMsg').textContent = 'Sağlık dosyası okunamadı: ' + er.message; } };
 $('imp').onclick = () => $('impFile').click();
 $('impFile').onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   try { const inc = JSON.parse(await f.text()); if (!Array.isArray(inc)) throw new Error('liste değil');
