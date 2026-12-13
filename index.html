@@ -23,6 +23,11 @@ video,canvas{display:block;width:100%}canvas{position:absolute;inset:0;height:10
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}td,th{padding:5px 6px;border-bottom:1px solid #2a323c;text-align:left}
 .f{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.f label{font-size:12px;color:#9fb0c3}.f input{width:100%}
 small{color:#8b99a8}
+[hidden]{display:none!important}
+#demoBox{background:#1b2027;border-radius:12px;padding:10px 12px;margin:8px 0 12px}
+#demoBox h3{margin:2px 0 6px;font-size:16px}#steps{margin:0 0 8px;padding-left:20px;line-height:1.45}
+#demo{width:100%;max-height:60vh;border-radius:10px;background:#000;margin:6px 0}
+#links a{color:#4cc9f0;display:block;margin:4px 0}
 </style></head><body>
 <header><b>Tedavi değildir.</b> İlaç tedavisine destek amaçlı kas çalışmasıdır; hareket, yük ve sıklık kararı hekime aittir. Ağrı, baş dönmesi, nefes darlığı, morarma veya kanama olursa <b>dur</b> ve hekimine haber ver. Nefesini tutma. Görüntü cihazdan çıkmaz.</header>
 <main>
@@ -33,6 +38,11 @@ small{color:#8b99a8}
  <label class="row" style="margin:0"><button id="pick" type="button">Video seç</button><input id="file" type="file" accept="video/*" hidden></label>
 </div>
 <small id="hint"></small>
+<section id="demoBox"><h3>Nasıl yapılır</h3><ol id="steps"></ol>
+ <video id="demo" controls loop muted playsinline hidden></video>
+ <div class="row"><button id="addDemo" type="button">Örnek video ekle</button><button id="delDemo" type="button" class="d" hidden>Örneği kaldır</button><input id="demoFile" type="file" accept="video/*" multiple hidden></div>
+ <small id="demoMsg">Örnek videolar yalnız bu telefonda saklanır. Birden çok dosyayı aynı anda seçebilirsin; adından hareketle eşleşir.</small>
+ <div id="links"></div></section>
 <div class="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
 <div class="hud"><div><div class="big" id="n">0</div><small>tekrar</small></div>
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
@@ -73,19 +83,31 @@ function trunkTilt(hip, sh, aspect = 1) {
 // target: hedef açı (bilgi amaçlı, sayımı engellemez). minAmp: tekrar sayılması için en az hareket (derece).
 // both: iki tarafın ortalaması (önden çekilen simetrik hareketler).
 const EXERCISES = {
-  squat: { ad: 'Bantlı squat / otur-kalk', view: 'yan', dir: 'down', target: 110, minAmp: 20, minSec: 1.0,
+  squat: { ad: 'Bantlı squat / otur-kalk', steps: ['Aşama 1: sandalyeden otur-kalk, kollar göğüste çapraz', 'Ayaklar kalça genişliğinde; kalçayı geriye vererek otur', 'Topuklardan iterek kalk, kalkarken nefes ver', 'Aşama 2: bant ayak altında, uçları omuzda'],
+    links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
+    view: 'yan', dir: 'down', target: 110, minAmp: 20, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a),
     cues: [['trunk', 55, 'Gövde çok öne eğildi, göğsü dik tut']] },
-  hinge: { ad: 'Kalça menteşesi (çubuk/bant)', view: 'yan', dir: 'down', target: 120, minAmp: 25, minSec: 1.2,
+  hinge: { ad: 'Kalça menteşesi (çubuk/bant)', steps: ['Dik dur, süpürge sapı sırtında: baş, sırt ve kuyruk sokumu değsin', 'Dizler hafif bükülü, kalçayı geriye iterek öne eğil', 'Sırt düz kalsın, çubuk sırttan ayrılmasın', 'Kalçayı sıkarak dikleş'],
+    links: [['ROS seviye 2: bantlı kalça menteşesi, basamak (YouTube)', 'https://www.youtube.com/watch?v=08pMuPjGpUI']],
+    view: 'yan', dir: 'down', target: 120, minAmp: 25, minSec: 1.2,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a),
     cues: [['trunk', 80, 'Çok eğildin, kalçayı geriye it, bu kadar inme']] },
-  bridge: { ad: 'Köprü', view: 'yan', dir: 'up', target: 165, minAmp: 25, minSec: 1.0,
+  bridge: { ad: 'Köprü', steps: ['Sırtüstü yat, dizler bükülü, ayaklar yerde', 'Kalçayı sıkıp kaldır: omuz, kalça ve diz düz çizgi olsun', 'Kısa bekle, yavaşça indir', 'Kalkarken nefes ver, beli zorlama'],
+    links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
+    view: 'yan', dir: 'up', target: 165, minAmp: 25, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.hip[s]], l[LM.knee[s]], a), cues: [] },
-  row: { ad: 'Bantlı çekiş', view: 'yan', dir: 'down', target: 90, minAmp: 40, minSec: 1.0,
+  row: { ad: 'Bantlı çekiş', steps: ['Dik otur; bant ayaklara ya da sabit bir yere takılı', 'Dirsekleri gövdeye yakın tutarak geriye çek', 'Kürek kemiklerini yaklaştır, gövdeyi döndürme', 'Yavaşça geri bırak'],
+    links: [['ROS seviye 1: otur-kalk, köprü, bantlı çekiş (YouTube)', 'https://www.youtube.com/watch?v=94OadxOIWgc']],
+    view: 'yan', dir: 'down', target: 90, minAmp: 40, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
-  press: { ad: 'Omuz press (bant/hafif dambıl)', view: 'yan', dir: 'up', target: 160, minAmp: 40, minSec: 1.0,
+  press: { ad: 'Omuz press (bant/hafif dambıl)', steps: ['Ayakta dur, yanında tutunacak destek olsun; bant ayak altında', 'Eller omuz hizasında başla', 'Kolları yukarı it, beli öne itme', 'Yavaşça indir; ağrı olursa bırak'],
+    links: [['Destekli ayakta bantlı omuz press (patient.info)', 'https://patient.info/video/supported-standing-banded-overhead-press']],
+    view: 'yan', dir: 'up', target: 160, minAmp: 40, minSec: 1.0,
     metric: (l, s, a) => angle(l[LM.sh[s]], l[LM.el[s]], l[LM.wr[s]], a), cues: [] },
-  lateral: { ad: 'Yana kol kaldırma', view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
+  lateral: { ad: 'Yana kol kaldırma', steps: ['Bant ayak altında, uçları elde', 'Kolları yana, omuz hizasına kadar kaldır', 'Omuz hizasını geçme, yavaş indir', 'Kaburgada ağrı olursa bırak'],
+    links: [],
+    view: 'ön', dir: 'up', target: 80, minAmp: 35, minSec: 1.0, both: true,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.sh[s]], l[LM.el[s]], a),
     cues: [['over', 100, 'Omuz hizasını geçme']] },
 };
@@ -143,19 +165,55 @@ class RepCounter {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+// Örnek video dosya adından hareketi bul (ör. '04 Kuvvet A - Bantli squat.mp4' -> squat)
+function matchExercise(name) {
+  const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
+  if (/tek bacak/.test(n)) return null;
+  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/]];
+  for (const [k, re] of rules) if (re.test(n)) return k;
+  return null;
+}
+
+if (typeof module !== 'undefined') module.exports = { matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
 
 </script>
 <script type="module">
 import { FilesetResolver, PoseLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const $ = (i) => document.getElementById(i);
+const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const v = $('v'), cv = $('c'), ctx = cv.getContext('2d');
 let facing = 'user', frames = 0, fpsT = performance.now(), landmarker = null, counter = null, lock = new SideLock(), running = false, setReps = [], lastT = -1, stream = null;
 
 for (const [k, e] of Object.entries(EXERCISES)) $('ex').add(new Option(e.ad, k));
 function setEx() { const e = EXERCISES[$('ex').value]; counter = new RepCounter(e); lock = new SideLock(); setReps = []; $('n').textContent = 0; $('cue').textContent = '';
   $('hint').textContent = 'Kamera yönü: ' + e.view + ' görünüm; tüm vücut kadrajda, kamera sabit ve bel hizasında.'; }
-$('ex').onchange = setEx; setEx();
+$('ex').onchange = () => { setEx(); showDemo(); }; setEx();
+
+// Örnek videolar: IndexedDB'de, yalnız bu cihazda
+const dbP = new Promise((ok, no) => { try { const r = indexedDB.open('egz-ornek', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
+async function idb(mode, fn) { const db = await dbP; return new Promise((ok, no) => { const tx = db.transaction('v', mode); const q = fn(tx.objectStore('v')); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); }); }
+let demoUrl = null;
+async function showDemo() {
+  const k = $('ex').value, e = EXERCISES[k];
+  $('steps').innerHTML = (e.steps || []).map(x => '<li>' + esc(x) + '</li>').join('');
+  $('links').innerHTML = (e.links || []).map(([t, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">▶ ' + esc(t) + '</a>').join('');
+  let blob = null; try { blob = await idb('readonly', (st) => st.get(k)); } catch (er) {}
+  if (demoUrl) { URL.revokeObjectURL(demoUrl); demoUrl = null; }
+  if (blob) { demoUrl = URL.createObjectURL(blob); $('demo').src = demoUrl; $('demo').hidden = false; $('delDemo').hidden = false; $('demo').play().catch(() => {}); }
+  else { $('demo').removeAttribute('src'); $('demo').hidden = true; $('delDemo').hidden = true; }
+}
+$('addDemo').onclick = () => $('demoFile').click();
+$('demoFile').onchange = async (ev) => {
+  const files = [...ev.target.files], done = [], skip = [];
+  for (const f of files) {
+    const k = matchExercise(f.name) || (files.length === 1 ? $('ex').value : null);
+    if (!k || done.some(d => d[0] === k)) { skip.push(f.name); continue; }
+    try { await idb('readwrite', (st) => st.put(f, k)); done.push([k, f.name]); } catch (er) { skip.push(f.name); }
+  }
+  $('demoMsg').textContent = 'Eklendi: ' + (done.map(d => EXERCISES[d[0]].ad).join(', ') || 'yok') + (skip.length ? '. Eşleşmeyen: ' + skip.join(', ') : '');
+  ev.target.value = ''; showDemo();
+};
+$('delDemo').onclick = async () => { await idb('readwrite', (st) => st.delete($('ex').value)); showDemo(); };
 
 async function ensureModel() {
   if (landmarker) return;
@@ -229,7 +287,6 @@ $('fin').onclick = () => { stop(); $('cue').textContent = 'Set bitti: ' + setRep
 
 const KEY = 'egzersiz_log_v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
-const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 function render() { const L = load(); $('log').innerHTML = '<tr><th>Tarih</th><th>Hareket</th><th>Tekrar</th><th>Yük</th><th>RPE</th><th>Borg</th><th>Ağrı</th></tr>' +
   L.slice().reverse().slice(0, 30).map(r => '<tr>' + [r.tarih, r.hareket, r.tekrar, r.yuk, r.rpe, r.borg, r.agri].map(x => '<td>' + esc(x) + '</td>').join('') + '</tr>').join(''); }
 $('save').onclick = () => { const L = load(); const e = EXERCISES[$('ex').value];
@@ -241,7 +298,7 @@ function dl(name, text, type) { const a = document.createElement('a'); a.href = 
 $('json').onclick = () => dl('egzersiz-kayit.json', JSON.stringify(load(), null, 1), 'application/json');
 $('csv').onclick = () => { const L = load(); if (!L.length) return; const k = Object.keys(L[0]); dl('egzersiz-kayit.csv', '\ufeff' + [k.join(';')].concat(L.map(r => k.map(x => String(r[x] ?? '').replace(/;/g, ',')).join(';'))).join('\n'), 'text/csv'); };
 $('clr').onclick = () => { if (confirm('Tüm kayıtlar silinsin mi?')) { localStorage.removeItem(KEY); render(); } };
-render();
+render(); showDemo();
 window.__app = { ensureModel, get reps() { return setReps; } };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script></body></html>
