@@ -71,7 +71,7 @@ class SideLock {
 class RepCounter {
   constructor(ex) { this.ex = ex; this.reset(); }
   reset() { this.reps = []; this.state = 'rest'; this.buf = []; this.win = []; this.ema = null; this.lo = Infinity; this.hi = -Infinity;
-    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; }
+    this.p = 0; this.t0 = 0; this.tPeak = 0; this.extreme = null; this.tRest = null; }
   update(v, t) {
     if (!isFinite(v)) return null;
     this.buf.push(v); if (this.buf.length > 3) this.buf.shift();
@@ -84,18 +84,20 @@ class RepCounter {
     const up = this.ex.dir === 'up';
     this.p = amp < 1 ? 0 : (up ? (x - this.lo) / amp : (this.hi - x) / amp);
     if (this.state === 'rest') {
-      if (this.p >= 0.7 && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; }
-      else if (this.p < 0.3) this.t0 = t;
+      // başlangıç duruşuna yakınken zamanı tut (tekrar süresi buradan ölçülür)
+      const restEnd = up ? this.lo : this.hi;
+      if (this.tRest == null || Math.abs(x - restEnd) <= this.ex.minAmp * 0.25) this.tRest = t;
+      if (this.p >= 0.7 && amp >= this.ex.minAmp) { this.state = 'active'; this.tPeak = t; this.extreme = x; this.t0 = this.tRest; }
     } else {
       if (up ? x > this.extreme : x < this.extreme) { this.extreme = x; this.tPeak = t; }
       if (this.p <= 0.3) {
         this.state = 'rest';
         const rangeDeg = Math.abs(this.extreme - (up ? this.lo : this.hi));
         const reached = up ? this.extreme >= this.ex.target : this.extreme <= this.ex.target;
-        const goUp = this.tPeak - this.t0, back = t - this.tPeak;
-        const rep = { n: this.reps.length + 1, t, rangeDeg: Math.round(rangeDeg), extreme: Math.round(this.extreme), reached,
-          up: goUp, down: back, fast: Math.min(goUp, back) < this.ex.minSec * 0.5 };
-        this.reps.push(rep); this.t0 = t; return rep;
+        const goUp = this.tPeak - this.t0, back = t - this.tPeak, total = t - this.t0;
+        const rep = { n: this.reps.length + 1, t, tStart: this.t0, rangeDeg: Math.round(rangeDeg), extreme: Math.round(this.extreme), reached,
+          up: goUp, down: back, total, fast: total < (this.ex.minRep || 2.0) * 0.6 };
+        this.reps.push(rep); this.tRest = t; return rep;
       }
     }
     return null;
@@ -120,6 +122,25 @@ function frameAdvice(checks, lm) {
   return 'Üst vücudun görünmüyor: telefonu biraz yukarı eğ ya da geri git';
 }
 
+// Pozisyon hazır mı: gereken eklemler holdSec boyunca kesintisiz görünür olmalı
+class ReadyGate {
+  constructor(holdSec = 2) { this.hold = holdSec; this.since = null; }
+  update(allOk, t) { if (!allOk) { this.since = null; return false; } if (this.since == null) this.since = t; return t - this.since >= this.hold; }
+}
+// Sesli komut: Türkçe metinden 'start' | 'stop' | null
+function voiceIntent(text) {
+  const n = String(text).toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u');
+  if (/\b(dur|bitir|bitti|bitti̇|stop|yeter)\b/.test(n)) return 'stop';
+  if (/\b(basla|baslat|baslayalim|evet|tamam|hazirim|hazir)\b/.test(n)) return 'start';
+  return null;
+}
+// Bluetooth Heart Rate Measurement (0x2A37) baytlarından nabız
+function parseHR(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (!b.length) return null;
+  return (b[0] & 1) ? (b[1] | (b[2] << 8)) : b[1];
+}
+
 // Örnek video dosya adından hareketi bul (ör. '04 Kuvvet A - Bantli squat.mp4' -> squat)
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
@@ -129,4 +150,4 @@ function matchExercise(name) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };
+if (typeof module !== 'undefined') module.exports = { ReadyGate, voiceIntent, parseHR, frameCheck, frameAdvice, matchExercise, LM, pickSide, sideVis, angle, trunkTilt, EXERCISES, measure, SideLock, RepCounter };

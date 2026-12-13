@@ -41,4 +41,21 @@ const body = (ankY) => { const a = []; for (let i = 0; i < 33; i++) a.push({ x: 
 let ch = frameCheck(EXERCISES.squat, body(0.9), 0); assert(ch.every(x => x.ok)); assert.strictEqual(frameAdvice(ch), '');
 ch = frameCheck(EXERCISES.squat, body(1.05), 0); assert.strictEqual(ch.find(x => x.k === 'ank').ok, false); assert(frameAdvice(ch).startsWith('Ayakların'));
 console.log('TÜM TESTLER GEÇTİ (kadraj dahil)');
+// tempo hatası (Emre 13.12: yavaş yaptığında da 'hızlı' diyordu): ilk tekrar ve her yeni derinlik
+const { ReadyGate, voiceIntent, parseHR } = require('../src/core.js');
+let st = []; for (let i = 0; i < 30; i++) st.push([170, i / 30]);           // 1 sn ayakta
+let t2 = 1; for (let i = 0; i < 4; i++) { st = st.concat(wave(170, 100 - i * 5, t2, 3.5)); t2 += 3.5; } // her tekrar biraz daha derin, 3,5 sn
+c = run(EXERCISES.squat, st);
+assert.strictEqual(c.reps.length, 4, 'tempo testi tekrar ' + c.reps.length);
+assert(c.reps.every(r => !r.fast), 'yavaş tekrarlar hızlı sayıldı: ' + c.reps.map(r => r.total.toFixed(2)));
+assert(c.reps.every(r => r.total > 2), 'süre ' + c.reps.map(r => r.total.toFixed(2)));
+c = run(EXERCISES.squat, cat(st.slice(0, 30), wave(170, 100, 1, 0.9), wave(170, 100, 1.9, 0.9)));
+assert(c.reps.length === 2 && c.reps.every(r => r.fast), 'hızlı tekrarlar yakalanmalı');
+// hazır kapısı
+const g = new ReadyGate(2); assert(!g.update(true, 0)); assert(!g.update(true, 1.5)); assert(g.update(true, 2.1)); assert(!g.update(false, 2.2)); assert(!g.update(true, 2.3));
+// sesli komut
+assert.strictEqual(voiceIntent('Başla'), 'start'); assert.strictEqual(voiceIntent('tamam hazırım'), 'start'); assert.strictEqual(voiceIntent('dur'), 'stop'); assert.strictEqual(voiceIntent('bitir lütfen'), 'stop'); assert.strictEqual(voiceIntent('merhaba'), null);
+// nabız: 8 bit ve 16 bit biçim
+assert.strictEqual(parseHR([0x00, 72]), 72); assert.strictEqual(parseHR([0x01, 0x2c, 0x01]), 300); assert.strictEqual(parseHR([]), null);
+console.log('TÜM TESTLER GEÇTİ (tempo düzeltmesi, hazır kapısı, sesli komut, nabız dahil)');
 console.log('TÜM TESTLER GEÇTİ: açı, uyarlanır sayaç (6 squat, sığ tekrar, hedef/hız bayrakları, aykırı kare), köprü, gürültü, küçük genlik, taraf kilidi');

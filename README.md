@@ -17,8 +17,16 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 - Kamera yönü önemlidir: dirsek/diz açısı için **yan görünüm** gerekir; önden çekilen çekiş videolarında sayım güvenilmez çıktı.
 - İlk açılışta model (yaklaşık 5,8 MB) ve kütüphane için internet gerekir; sonra önbellekten çalışır.
 
+- Hazırlık aşaması: kamera açılınca sayım başlamaz; sesli rehber pozisyonu yönlendirir ("biraz geri git"…), eklemler 2 sn kesintisiz görününce "Pozisyon tamam, başlayayım mı?" der.
+- Başlatma: sesli "başla" (Chrome konuşma tanıma), ekrandaki Başla düğmesi ya da sesli komut kapalıyken 3 sn sabit durunca kendiliğinden; bitirme: sesli "dur/bitir" ya da Seti bitir.
+- Sesli sayma ve uyarılar (cihazın konuşma sentezi, Türkçe).
+- Set videosu: iskelet, sayaç, süre ve nabız ekranla birlikte kaydedilir (IndexedDB, yalnız cihazda); kayıt tablosunda "İzle", tekrar işaretlerine atlama (hızlı/sığ olanlar renkli), indirme, silme.
+- Nabız: Bluetooth Heart Rate (standart 0x180D) yayınlayan saat/göğüs bandı; set ortalama/en yüksek nabız; isteğe bağlı üst sınır (hekimin verdiği) aşılırsa sesli uyarı. Android Chrome gerekir; iPhone desteklemez.
+- Set kaydında 0–10 alanları doğrulanır.
+
 ## Maliyet ve güvenlik
 - 0 TL: statik sayfa (GitHub Pages). Sunucu, hesap, ücretli API yok.
+- Sesli komut açıksa konuşma tanıma için ses Chrome'un (Google) hizmetine gider; görüntü ve sağlık verisi gitmez. Kapatılabilir.
 - Görüntü cihazdan çıkmaz; poz modeli tarayıcıda çalışır (MediaPipe Pose Landmarker lite, cdn.jsdelivr.net ve storage.googleapis.com'dan yüklenir).
 - Depoda sağlık verisi ve üçüncü taraf video yoktur; yalnız kod. Örnek videolar kullanıcının cihazında kalır.
 
@@ -31,8 +39,11 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 
 - Kamera modu (13.12.2026, Chromium sahte kamera, localhost): 5 sn geri sayım, kadraj göstergesi, canlı sayım (döngüdeki köprü videosunda ~2 turda 8 tekrar, 6 kare/sn), set bitirme; sayfa hatası yok.
 
+- Tempo hatası (Emre'nin telefon kaydı 13.12: 11 tekrarın 5'i 'hızlı'): süre tekrarın bir kısmından ölçülüyordu, ilk/derinleşen tekrarda ~0 çıkıyordu; artık tekrarın tamamından ölçülüyor (birim testi eklendi).
+- Tam akış (13.12.2026, Chromium sahte kamera): hazırlık → pozisyon tamam → sesli 'başla' (taklit) → sayım (5 tekrar, hiçbiri hızlı değil, ort. 4 sn) → 'dur' → video 0,4 MB → kayıt (ağrı 12 reddedildi) → oynatıcı (süre 32 sn, 5 işaret, atlama) → nabız ort/maks kaydı; sesli komut kapalıyken 3 sn sonra kendiliğinden başlama; sayfa hatası yok. Video modu regresyonu: köprü 4/4.
+
 ## Doğrulanmayanlar
-Gerçek telefon kamerası, iOS Safari, hareket başına eşiklerin kullanıcının kendi videolarıyla ayarı.
+Gerçek telefonda sesli komut ve konuşma, Bluetooth nabız (gerçek saatle), telefonda video kaydı boyutu, iOS Safari, hareket başına eşiklerin kullanıcının kendi videolarıyla ayarı.
 
 ## Geliştirme
 `python3 build.py` (src → index.html), `node test/test.js`.

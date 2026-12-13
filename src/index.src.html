@@ -34,6 +34,18 @@ small{color:#8b99a8}
 #ovc{position:absolute;left:8px;right:8px;bottom:8px;font-size:20px;font-weight:600;color:#ffd166;text-shadow:0 1px 6px #000;pointer-events:none}
 #count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:700;color:#fff;text-shadow:0 2px 12px #000;pointer-events:none}
 .stage video,.stage canvas{max-height:75vh;object-fit:contain}
+
+#tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}#tools label{font-size:14px;display:flex;gap:4px;align-items:center}
+#tools input[type=checkbox]{width:20px;height:20px}
+#hr{position:absolute;top:8px;left:12px;font-size:26px;font-weight:700;color:#ff6b6b;text-shadow:0 1px 6px #000;pointer-events:none}
+#go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;padding:18px 34px;border-radius:16px;background:#2f9e6b;border:0;color:#fff;font-weight:700;box-shadow:0 4px 20px #0008}
+#phase{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:15px;padding:4px 10px;border-radius:8px;background:#000a;color:#fff;pointer-events:none}
+dialog#play::backdrop{background:#000c}
+dialog#play{background:#1b2027;color:#e8ecf1;border:1px solid #394350;border-radius:14px;width:min(96vw,720px);padding:12px}
+dialog#play video{width:100%;max-height:60vh;background:#000;border-radius:10px}
+#marks{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#marks button{padding:6px 10px;font-size:14px}
+#marks button.w{background:#6b4a14}
+td button{padding:4px 8px;font-size:13px}
 </style></head><body>
 <header><b>Tedavi değildir.</b> İlaç tedavisine destek amaçlı kas çalışmasıdır; hareket, yük ve sıklık kararı hekime aittir. Ağrı, baş dönmesi, nefes darlığı, morarma veya kanama olursa <b>dur</b> ve hekimine haber ver. Nefesini tutma. Görüntü cihazdan çıkmaz.</header>
 <main>
@@ -44,6 +56,13 @@ small{color:#8b99a8}
  <button id="wide" type="button" hidden>Geniş açı</button>
  <label class="row" style="margin:0"><button id="pick" type="button">Video seç</button><input id="file" type="file" accept="video/*" hidden></label>
 </div>
+<div id="tools">
+ <label><input type="checkbox" id="optVoice" checked> Sesli rehber</label>
+ <label><input type="checkbox" id="optCmd" checked> Sesli komut</label>
+ <label><input type="checkbox" id="optRec" checked> Seti videoya kaydet</label>
+ <button id="hrBtn" type="button">❤ Saat / nabız bağla</button>
+ <label>Nabız üst sınırı <input id="hrMax" type="number" min="60" max="220" placeholder="hekimin verdiği" style="width:120px"></label>
+</div>
 <small id="hint"></small>
 <details id="demoBox" open><summary><b>Nasıl yapılır</b> <small>(dokun: aç/kapat)</small></summary><ol id="steps"></ol>
  <video id="demo" controls loop muted playsinline hidden></video>
@@ -51,7 +70,7 @@ small{color:#8b99a8}
  <small id="demoMsg">Örnek videolar yalnız bu telefonda saklanır. Birden çok dosyayı aynı anda seçebilirsin; adından hareketle eşleşir.</small>
  <div id="links"></div></details>
 <div id="frame"></div>
-<div class="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="count" hidden></div><div id="ovn">0</div><div id="ovc"></div></div>
+<div class="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="count" hidden></div><div id="ovn">0</div><div id="ovc"></div><div id="hr" hidden></div><div id="phase" hidden></div><button id="go" type="button" hidden>Başla</button></div>
 <div class="hud"><div><div class="big" id="n">0</div><small>tekrar</small></div>
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
@@ -66,7 +85,11 @@ small{color:#8b99a8}
  <div style="grid-column:span 2"><label>Not</label><input id="note"></div>
 </div>
 <div class="row"><button id="save" class="p">Seti kaydet</button><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="clr" class="d">Kayıtları sil</button></div>
+<small id="saveMsg"></small>
 <table id="log"></table>
+<small>Kayıtlar ve set videoları yalnız bu telefonun tarayıcısında durur (sunucuya gitmez). Uygulamanın verisini silersen ya da tarayıcı verisini temizlersen kaybolur; düzenli CSV/JSON indir.</small>
+<dialog id="play"><b id="playT"></b><video id="pv" controls playsinline></video><div id="marks"></div>
+ <div class="row"><button id="pDl" type="button">Videoyu indir</button><button id="pDel" type="button" class="d">Videoyu sil</button><button id="pClose" type="button" class="p">Kapat</button></div></dialog>
 </main>
 <script>
 /*CORE*/
@@ -77,18 +100,56 @@ const $ = (i) => document.getElementById(i);
 const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const v = $('v'), cv = $('c'), ctx = cv.getContext('2d');
 let facing = 'user', frames = 0, fpsT = performance.now(), landmarker = null, counter = null, lock = new SideLock(), running = false, setReps = [], lastT = -1, stream = null;
+let mode = 'idle';            // idle | hazirlik | set | file
+let gate = new ReadyGate(2), lastAdvice = '', readyAsked = false, autoTimer = null;
+const prefs = (() => { try { return JSON.parse(localStorage.getItem('egz_prefs') || '{}'); } catch (e) { return {}; } })();
+for (const k of ['optVoice', 'optCmd', 'optRec']) { if (k in prefs) $(k).checked = prefs[k]; $(k).onchange = () => { prefs[k] = $(k).checked; savePrefs(); if (k === 'optCmd') cmdSync(); }; }
+if (prefs.hrMax) $('hrMax').value = prefs.hrMax;
+$('hrMax').onchange = () => { prefs.hrMax = Number($('hrMax').value) || null; savePrefs(); };
+function savePrefs() { try { localStorage.setItem('egz_prefs', JSON.stringify(prefs)); } catch (e) {} }
 
 for (const [k, e] of Object.entries(EXERCISES)) $('ex').add(new Option(e.ad, k));
 function setEx() { const e = EXERCISES[$('ex').value]; counter = new RepCounter(e); lock = new SideLock(); setReps = []; $('n').textContent = 0; $('cue').textContent = '';
-  $('hint').textContent = 'Kamera yönü: ' + e.view + ' görünüm. Telefonu bel hizasına, yaklaşık 2–3 metreye koy; sığmazsan yatay çevir. Kameradan sonra 5 sn geri sayım var.'; }
+  $('hint').textContent = 'Kamera yönü: ' + e.view + ' görünüm. Telefonu bel hizasına, yaklaşık 2–3 metreye koy; sığmazsan yatay çevir. Kamera açılınca sesli olarak yönlendiririm; pozisyon tamam olunca "başla" de ya da Başla düğmesine bas.'; }
 $('ex').onchange = () => { setEx(); showDemo(); }; setEx();
 new MutationObserver(() => { $('ovn').textContent = $('n').textContent; }).observe($('n'), { childList: true, characterData: true, subtree: true });
 new MutationObserver(() => { $('ovc').textContent = $('cue').textContent; }).observe($('cue'), { childList: true, characterData: true, subtree: true });
 function focusStage() { $('demoBox').open = false; $('frame').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function phase(txt) { $('phase').hidden = !txt; $('phase').textContent = txt || ''; }
 
-// Örnek videolar: IndexedDB'de, yalnız bu cihazda
-const dbP = new Promise((ok, no) => { try { const r = indexedDB.open('egz-ornek', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
-async function idb(mode, fn) { const db = await dbP; return new Promise((ok, no) => { const tx = db.transaction('v', mode); const q = fn(tx.objectStore('v')); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); }); }
+// ---------- Ses: konuşma (cihazda) ----------
+let trVoice = null, lastSay = {};
+function pickVoice() { try { const vs = speechSynthesis.getVoices(); trVoice = vs.find(x => /^tr/i.test(x.lang)) || null; } catch (e) {} }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text, { key = text, gap = 0, urgent = false } = {}) {
+  if (!$('optVoice').checked || !('speechSynthesis' in window)) return;
+  const now = performance.now() / 1000; if (gap && lastSay[key] && now - lastSay[key] < gap) return; lastSay[key] = now;
+  try { if (urgent) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'tr-TR'; if (trVoice) u.voice = trVoice; u.rate = 1.0; speechSynthesis.speak(u); } catch (e) {}
+}
+const SAYI = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir', 'on iki', 'on üç', 'on dört', 'on beş', 'on altı', 'on yedi', 'on sekiz', 'on dokuz', 'yirmi'];
+
+// ---------- Ses: komut (Chrome'un konuşma tanıma hizmeti) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null, recOn = false;
+function cmdWanted() { return $('optCmd').checked && SR && (mode === 'hazirlik' || mode === 'set'); }
+function cmdSync() {
+  if (cmdWanted() && !recOn) {
+    try { rec = new SR(); rec.lang = 'tr-TR'; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = (ev) => { for (let i = ev.resultIndex; i < ev.results.length; i++) { const it = voiceIntent(ev.results[i][0].transcript); if (it) onIntent(it); } };
+      rec.onend = () => { recOn = false; if (cmdWanted()) setTimeout(cmdSync, 300); };
+      rec.onerror = (e) => { if (e.error === 'not-allowed') { $('optCmd').checked = false; $('status').innerHTML = '<small>Mikrofon izni verilmedi; sesli komut kapatıldı. Başla düğmesini kullan.</small>'; } };
+      rec.start(); recOn = true; } catch (e) { recOn = false; }
+  } else if (!cmdWanted() && recOn) { try { rec.stop(); } catch (e) {} recOn = false; }
+}
+let lastIntent = 0;
+function onIntent(it) { const now = performance.now(); if (now - lastIntent < 1500) return; lastIntent = now;
+  if (it === 'start' && mode === 'hazirlik') beginSet();
+  else if (it === 'stop' && mode === 'set') finishSet('Sesli komutla bitirildi.'); }
+
+// ---------- Örnek videolar + set kayıtları: IndexedDB (yalnız bu cihaz) ----------
+const dbP = new Promise((ok, no) => { try { const r = indexedDB.open('egz-ornek', 2);
+  r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('v')) db.createObjectStore('v'); if (!db.objectStoreNames.contains('rec')) db.createObjectStore('rec'); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
+async function idb(mode_, fn, store = 'v') { const db = await dbP; return new Promise((ok, no) => { const tx = db.transaction(store, mode_); const q = fn(tx.objectStore(store)); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); }); }
 let demoUrl = null;
 async function showDemo() {
   const k = $('ex').value, e = EXERCISES[k];
@@ -112,6 +173,7 @@ $('demoFile').onchange = async (ev) => {
 };
 $('delDemo').onclick = async () => { await idb('readwrite', (st) => st.delete($('ex').value)); showDemo(); };
 
+// ---------- Model ----------
 async function ensureModel() {
   if (landmarker) return;
   $('status').innerHTML = '<small>Pose modeli yükleniyor (ilk açılışta internet gerekir)...</small>';
@@ -121,31 +183,59 @@ async function ensureModel() {
   catch (e) { landmarker = await PoseLandmarker.createFromOptions(fs, opt("CPU")); }
   $('status').innerHTML = '<small>Model hazır. Görüntü cihazdan çıkmaz.</small>';
 }
-function stop() { running = false; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+
+// ---------- Kamera ve akış ----------
+function stop() { running = false; stopRec(); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } clearTimeout(autoTimer); $('go').hidden = true; phase(''); mode = mode === 'file' ? 'file' : 'idle'; cmdSync(); }
 $('cam').onclick = async () => {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('status').innerHTML = '<small>Bu tarayıcı kameraya izin vermiyor. Uygulamayı https adresinden (slayerdie.github.io/ev-egzersiz) Chrome ile aç.</small>'; return; }
-  try { await ensureModel(); stop(); v.srcObject = null;
+  try { say('Kamera açılıyor.', { urgent: true }); await ensureModel(); stop(); v.removeAttribute('src'); v.srcObject = null;
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
-    v.srcObject = stream; await v.play(); setupZoom(); focusStage(); await countdown(5); start(); } catch (e) { $('status').innerHTML = '<small>Hata: ' + e.message + '</small>'; } };
-// Geniş açı: tarayıcı zoom desteği verirse en küçük zoom (bazı Android telefonlarda 0,5x)
+    v.srcObject = stream; await v.play(); setupZoom(); focusStage(); startPrep(); } catch (e) { $('status').innerHTML = '<small>Hata: ' + esc(e.message) + '</small>'; } };
+function startPrep() {
+  cv.width = v.videoWidth; cv.height = v.videoHeight; mode = 'hazirlik'; gate = new ReadyGate(2); lastAdvice = ''; readyAsked = false;
+  counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0; $('go').hidden = false; phase('Hazırlık: pozisyon al');
+  $('cue').textContent = 'Pozisyon al. Gereken eklemler yeşil olunca başlayabiliriz.';
+  say('Pozisyonunu al. Seni yönlendireceğim.'); running = true; lastT = -1; cmdSync(); requestAnimationFrame(loop);
+}
+function onReady() {
+  if (readyAsked) return; readyAsked = true; phase('Pozisyon tamam');
+  if ($('optCmd').checked && SR) { say('Pozisyon tamam. Başlayayım mı? Başla de.'); $('cue').textContent = 'Pozisyon tamam. "Başla" de ya da Başla düğmesine bas.'; }
+  else { say('Pozisyon tamam. Başlamak için Başla düğmesine bas ya da üç saniye sabit kal.'); $('cue').textContent = 'Pozisyon tamam. Başla düğmesine bas; 3 sn sabit kalırsan kendim başlarım.';
+    clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (mode === 'hazirlik') beginSet(); }, 3000); }
+}
+async function beginSet() {
+  if (mode !== 'hazirlik') return; clearTimeout(autoTimer); $('go').hidden = true;
+  mode = 'countdown'; say('Üç, iki, bir, başla.', { urgent: true }); await countdown(3);
+  counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000;
+  $('cue').textContent = 'Başla. Bitince "dur" de ya da Seti bitir.'; startRec(); cmdSync();
+}
+$('go').onclick = () => { if (mode === 'hazirlik') beginSet(); };
+function finishSet(note) {
+  const n = setReps.length; mode = 'idle'; stop();
+  $('cue').textContent = (note ? note + ' ' : '') + 'Set bitti: ' + n + ' tekrar. Aşağıya efor, nefes ve ağrıyı yazıp kaydet.';
+  say('Set bitti. ' + (SAYI[n] || n) + ' tekrar.', { urgent: true });
+}
+$('fin').onclick = () => { if (mode === 'set' || mode === 'hazirlik' || mode === 'countdown') finishSet(); else stop(); };
+
+// Geniş açı
 let zoomCap = null;
 function setupZoom() {
   const tr = stream && stream.getVideoTracks()[0]; zoomCap = null;
   try { const cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.zoom && cap.zoom.min < cap.zoom.max) zoomCap = cap.zoom; } catch (e) {}
-  $('wide').hidden = !zoomCap;
-  if (zoomCap) applyZoom(zoomCap.min);
+  $('wide').hidden = !zoomCap; if (zoomCap) applyZoom(zoomCap.min);
 }
 async function applyZoom(z) { try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ zoom: z }] }); $('wide').textContent = 'Zoom: ' + z.toFixed(1) + 'x'; } catch (e) {} }
 $('wide').onclick = () => { if (!zoomCap || !stream) return; const cur = stream.getVideoTracks()[0].getSettings().zoom || zoomCap.min; applyZoom(cur > zoomCap.min + 0.05 ? zoomCap.min : Math.min(zoomCap.max, 1)); };
 async function countdown(n) { const el = $('count'); el.hidden = false; for (let i = n; i > 0; i--) { el.textContent = i; await new Promise(r => setTimeout(r, 1000)); } el.hidden = true; }
 $('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; $('flip').textContent = 'Kamera: ' + (facing === 'user' ? 'ön' : 'arka'); if (stream) $('cam').click(); };
+
+// ---------- Video dosyası analizi ----------
 $('pick').onclick = () => $('file').click();
 $('file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return;
-  try { await ensureModel(); stop(); v.srcObject = null; v.src = URL.createObjectURL(f); v.loop = false; v.muted = true;
+  try { await ensureModel(); stop(); mode = 'file'; v.srcObject = null; v.src = URL.createObjectURL(f); v.loop = false; v.muted = true;
     await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('video açılamadı')); });
     await analyzeFile(); }
-  catch (er) { $('status').innerHTML = '<small>Hata: ' + er.message + '</small>'; } };
-// Yüklenen video: kare kare analiz (saniyede 15 kare), cihaz hızından bağımsız
+  catch (er) { $('status').innerHTML = '<small>Hata: ' + esc(er.message) + '</small>'; } };
 async function analyzeFile() {
   cv.width = v.videoWidth; cv.height = v.videoHeight; counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0;
   v.pause(); running = true; const step = 1 / 15, dur = v.duration;
@@ -154,12 +244,12 @@ async function analyzeFile() {
     processFrame(v.currentTime, t * 1000 + 1);
     if (Math.round(t * 15) % 15 === 0) $('diag').textContent = 'Analiz: ' + Math.round((t / dur) * 100) + '%';
   }
-  running = false; window.__done = true;
+  running = false; mode = 'idle'; window.__done = true;
   $('diag').textContent = 'Analiz bitti: ' + setReps.length + ' tekrar.';
   $('cue').textContent = 'Video analizi bitti: ' + setReps.length + ' tekrar. Aşağıya efor, nefes ve ağrıyı yazıp kaydet.';
 }
-function start() { cv.width = v.videoWidth; cv.height = v.videoHeight; counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0; running = true; lastT = -1; requestAnimationFrame(loop); }
 
+// ---------- Kare işleme ----------
 const LINES = [[11,13],[13,15],[12,14],[14,16],[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 function loop() {
   if (!running) return;
@@ -168,48 +258,137 @@ function loop() {
   (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(loop) : requestAnimationFrame(loop));
 }
 function processFrame(tNow, ts) {
-  {
-    const r = landmarker.detectForVideo(v, ts);
-    frames++; const nowP = performance.now(); if (nowP - fpsT > 1000) { $('diag').textContent = 'Tanı: ' + Math.round(frames * 1000 / (nowP - fpsT)) + ' kare/sn, vücut: ' + (r.landmarks?.length ? 'görünüyor' : 'yok'); frames = 0; fpsT = nowP; }
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    const lm = r.landmarks?.[0];
-    if (lm) {
-      const e = EXERCISES[$('ex').value], aspect = v.videoWidth / v.videoHeight;
-      const side = lock.update(lm);
-      ctx.strokeStyle = '#a7f432'; ctx.lineWidth = 4; ctx.fillStyle = '#4cc9f0';
-      for (const [a, b] of LINES) { ctx.beginPath(); ctx.moveTo(lm[a].x * cv.width, lm[a].y * cv.height); ctx.lineTo(lm[b].x * cv.width, lm[b].y * cv.height); ctx.stroke(); }
-      const val = measure(e, lm, side, aspect), rep = counter.update(val, tNow);
-      const q = [LM.sh, LM.hip, LM.knee, LM.el].reduce((t, k) => t + (lm[k[side]]?.visibility ?? 0), 0) / 4;
-      $('pb').style.width = Math.min(100, counter.p * 100) + '%';
-      let cue = '';
-      const tilt = trunkTilt(lm[LM.hip[side]], lm[LM.sh[side]], aspect);
-      const fc = frameCheck(e, lm, side), adv = frameAdvice(fc, lm);
-      $('frame').innerHTML = fc.map(x => '<span class="' + (x.ok ? 'ok' : 'no') + '">' + (x.ok ? '✓ ' : '✗ ') + x.ad + '</span>').join('');
-      if (adv) cue = adv; else if (q < 0.5) cue = 'Eklemler net görünmüyor: kamerayı ' + e.view + ' tarafa al, ışığı artır';
-      for (const [kind, lim, msg] of e.cues) if ((kind === 'trunk' && tilt > lim) || (kind === 'over' && val > lim)) cue = msg;
-      if (rep) { setReps.push(rep); $('n').textContent = setReps.length;
-        cue = cue || (rep.fast ? 'Daha yavaş: en az ' + e.minSec.toFixed(1) + ' sn kontrollü yap' : 'Tekrar ' + rep.n + ': ' + rep.rangeDeg + '° hareket' + (rep.reached ? ', hedef açıya ulaştın' : ', hedef açıya ulaşmadın (sorun değil, zorlamadan)')); }
-      if (cue) $('cue').textContent = cue;
-      ctx.fillStyle = '#fff'; ctx.font = '28px sans-serif'; ctx.fillText(Math.round(val) + '°', 12, 36);
-    } else { $('cue').textContent = 'Vücut görünmüyor: biraz geri git, telefonu yatay çevirebilirsin'; $('frame').innerHTML = ''; }
+  const r = landmarker.detectForVideo(v, ts);
+  frames++; const nowP = performance.now(); if (nowP - fpsT > 1000) { $('diag').textContent = 'Tanı: ' + Math.round(frames * 1000 / (nowP - fpsT)) + ' kare/sn, vücut: ' + (r.landmarks?.length ? 'görünüyor' : 'yok'); frames = 0; fpsT = nowP; }
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const lm = r.landmarks?.[0], e = EXERCISES[$('ex').value];
+  if (!lm) {
+    $('frame').innerHTML = ''; const m = 'Seni göremiyorum. Biraz geri git, gerekirse telefonu yatay çevir.';
+    $('cue').textContent = m; if (mode === 'hazirlik') { gate.update(false, tNow); advise(m); }
+    composite(); return;
   }
+  const aspect = v.videoWidth / v.videoHeight, side = lock.update(lm);
+  ctx.strokeStyle = '#a7f432'; ctx.lineWidth = 4;
+  for (const [a, b] of LINES) { ctx.beginPath(); ctx.moveTo(lm[a].x * cv.width, lm[a].y * cv.height); ctx.lineTo(lm[b].x * cv.width, lm[b].y * cv.height); ctx.stroke(); }
+  const fc = frameCheck(e, lm, side), adv = frameAdvice(fc, lm);
+  $('frame').innerHTML = fc.map(x => '<span class="' + (x.ok ? 'ok' : 'no') + '">' + (x.ok ? '✓ ' : '✗ ') + x.ad + '</span>').join('');
+  const val = measure(e, lm, side, aspect);
+  ctx.fillStyle = '#fff'; ctx.font = '28px sans-serif'; ctx.fillText(Math.round(val) + '°', 12, cv.height - 16);
+  if (mode === 'hazirlik') {
+    if (adv) { readyAsked = false; clearTimeout(autoTimer); phase('Hazırlık: pozisyon al'); $('cue').textContent = adv; advise(adv); }
+    if (gate.update(!adv, tNow)) onReady();
+    composite(); return;
+  }
+  if (mode !== 'set' && mode !== 'file') { composite(); return; }
+  const rep = counter.update(val, tNow);
+  $('pb').style.width = Math.min(100, counter.p * 100) + '%';
+  let cue = '';
+  const tilt = trunkTilt(lm[LM.hip[side]], lm[LM.sh[side]], aspect);
+  if (adv) cue = adv;
+  for (const [kind, lim, msg] of e.cues) if ((kind === 'trunk' && tilt > lim) || (kind === 'over' && val > lim)) { cue = msg; if (mode === 'set') say(msg, { key: 'cue-' + kind, gap: 6 }); }
+  if (rep) {
+    if (mode === 'set') rep.rel = rep.t - setT0;
+    else rep.rel = rep.t;
+    setReps.push(rep); $('n').textContent = setReps.length;
+    if (mode === 'set') { say(SAYI[rep.n] || String(rep.n), { urgent: true }); if (rep.fast) say('Daha yavaş', { key: 'yavas', gap: 8 }); }
+    cue = cue || (rep.fast ? 'Daha yavaş: inişi yaklaşık 2 saniyeye yay' : 'Tekrar ' + rep.n + ': ' + rep.rangeDeg + '° hareket' + (rep.reached ? ', hedef açıya ulaştın' : ', hedef açıya ulaşmadın (zorlamadan)'));
+  } else if (adv && mode === 'set') say(adv, { key: 'adv', gap: 8 });
+  if (cue) $('cue').textContent = cue;
+  composite();
 }
-$('fin').onclick = () => { stop(); $('cue').textContent = 'Set bitti: ' + setReps.length + ' tekrar. Aşağıya efor, nefes ve ağrıyı yazıp kaydet.'; };
+function advise(m) { if (m !== lastAdvice) { lastAdvice = m; say(m, { key: 'adv', gap: 3 }); } else say(m, { key: 'adv', gap: 8 }); }
 
+// ---------- Set videosu kaydı (iskelet + sayaç birlikte) ----------
+let recCanvas = null, recCtx = null, mr = null, chunks = [], recBlob = null, recMime = '', setT0 = 0;
+function composite() {
+  if (!mr || mr.state !== 'recording') return;
+  recCtx.drawImage(v, 0, 0, recCanvas.width, recCanvas.height); recCtx.drawImage(cv, 0, 0, recCanvas.width, recCanvas.height);
+  recCtx.fillStyle = '#fff'; recCtx.font = 'bold ' + Math.round(recCanvas.height / 9) + 'px sans-serif'; recCtx.textAlign = 'right';
+  recCtx.fillText($('n').textContent, recCanvas.width - 16, recCanvas.height / 9 + 8); recCtx.textAlign = 'left';
+  if (hrNow) { recCtx.fillStyle = '#ff6b6b'; recCtx.font = 'bold 28px sans-serif'; recCtx.fillText('❤ ' + hrNow, 14, 40); }
+  const t = performance.now() / 1000 - setT0; recCtx.fillStyle = '#fff'; recCtx.font = '22px sans-serif'; recCtx.fillText(t.toFixed(1) + ' sn', 14, 72);
+}
+function startRec() {
+  recBlob = null; if (!$('optRec').checked || !window.MediaRecorder) return;
+  try {
+    const sc = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); recCanvas = document.createElement('canvas');
+    recCanvas.width = Math.round(v.videoWidth * sc / 2) * 2; recCanvas.height = Math.round(v.videoHeight * sc / 2) * 2; recCtx = recCanvas.getContext('2d');
+    recMime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+    const st = recCanvas.captureStream(15); chunks = [];
+    mr = new MediaRecorder(st, recMime ? { mimeType: recMime, videoBitsPerSecond: 900000 } : { videoBitsPerSecond: 900000 });
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = () => { recBlob = chunks.length ? new Blob(chunks, { type: recMime || 'video/webm' }) : null; window.__recSize = recBlob ? recBlob.size : 0; $('saveMsg').textContent = recBlob ? 'Set videosu hazır (' + (recBlob.size / 1e6).toFixed(1) + ' MB); "Seti kaydet" ile saklanır.' : ''; };
+    mr.start(1000); composite();
+  } catch (e) { mr = null; }
+}
+function stopRec() { try { if (mr && mr.state === 'recording') mr.stop(); } catch (e) {} }
+
+// ---------- Saat / nabız (Bluetooth Heart Rate) ----------
+let hrNow = null, hrSamples = [], hrDev = null;
+$('hrBtn').onclick = async () => {
+  if (!navigator.bluetooth) { $('status').innerHTML = '<small>Bu tarayıcı Bluetooth nabız bağlantısını desteklemiyor (Android Chrome gerekir; iPhone desteklemez).</small>'; return; }
+  try {
+    hrDev = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
+    const gatt = await hrDev.gatt.connect(); const svc = await gatt.getPrimaryService('heart_rate'); const ch = await svc.getCharacteristic('heart_rate_measurement');
+    await ch.startNotifications(); ch.addEventListener('characteristicvaluechanged', (ev) => onHR(parseHR(new Uint8Array(ev.target.value.buffer))));
+    hrDev.addEventListener('gattserverdisconnected', () => { hrNow = null; $('hr').hidden = true; $('hrBtn').textContent = '❤ Saat / nabız bağla'; say('Nabız bağlantısı koptu.'); });
+    $('hrBtn').textContent = '❤ Bağlı: ' + (hrDev.name || 'cihaz'); say('Nabız bağlandı.');
+  } catch (e) { $('status').innerHTML = '<small>Nabız bağlanamadı: ' + esc(e.message) + '. Saatin "nabız yayını / heart rate broadcast" özelliği açık olmalı.</small>'; }
+};
+function onHR(bpm) {
+  if (!bpm) return; hrNow = bpm; $('hr').hidden = false; $('hr').textContent = '❤ ' + bpm;
+  if (mode === 'set') hrSamples.push([+(performance.now() / 1000 - setT0).toFixed(1), bpm]);
+  const lim = Number($('hrMax').value);
+  if (lim && bpm > lim) { $('cue').textContent = 'Nabız ' + bpm + ': sınırın (' + lim + ') üstünde. Dur ve dinlen.'; say('Nabız sınırın üstünde. Dur ve dinlen.', { key: 'hr', gap: 20, urgent: true }); }
+}
+
+// ---------- Kayıtlar ----------
 const KEY = 'egzersiz_log_v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
-function render() { const L = load(); $('log').innerHTML = '<tr><th>Tarih</th><th>Hareket</th><th>Tekrar</th><th>Yük</th><th>RPE</th><th>Borg</th><th>Ağrı</th></tr>' +
-  L.slice().reverse().slice(0, 30).map(r => '<tr>' + [r.tarih, r.hareket, r.tekrar, r.yuk, r.rpe, r.borg, r.agri].map(x => '<td>' + esc(x) + '</td>').join('') + '</tr>').join(''); }
-$('save').onclick = () => { const L = load(); const e = EXERCISES[$('ex').value];
-  L.push({ tarih: new Date().toLocaleString('tr-TR'), hareket: e.ad, tekrar: setReps.length, yuk: $('load').value, rpe: $('rpe').value, borg: $('borg').value, agri: $('pain').value, not: $('note').value,
-    hizli_tekrar: setReps.filter(r => r.fast).length, hedefe_ulasan: setReps.filter(r => r.reached).length, ort_hareket_derece: setReps.length ? Math.round(setReps.reduce((a, r) => a + r.rangeDeg, 0) / setReps.length) : 0 });
-  localStorage.setItem(KEY, JSON.stringify(L)); render(); setReps = []; counter.reset(); $('n').textContent = 0;
-  if (Number($('pain').value) >= 4) $('cue').textContent = 'Ağrı yüksek yazıldı: hekime/fizyoterapiste haber ver, bir sonraki seti yapma.'; };
+function render() { const L = load();
+  $('log').innerHTML = '<tr><th>Tarih</th><th>Hareket</th><th>Tekrar</th><th>Nabız</th><th>RPE</th><th>Borg</th><th>Ağrı</th><th>Video</th></tr>' +
+    L.map((r, i) => [r, i]).reverse().slice(0, 30).map(([r, i]) => '<tr>' + [r.tarih, r.hareket, r.tekrar, r.nabiz_ort ? r.nabiz_ort + '/' + r.nabiz_max : '', r.rpe, r.borg, r.agri].map(x => '<td>' + esc(x) + '</td>').join('') +
+    '<td>' + (r.video_id ? '<button data-i="' + i + '">▶ İzle</button>' : '') + '</td></tr>').join('');
+  $('log').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => openPlay(Number(b.dataset.i))); }
+const in010 = (id) => { const x = $(id).value; if (x === '') return true; const n = Number(x); return n >= 0 && n <= 10; };
+$('save').onclick = async () => {
+  const bad = [['rpe', 'Efor'], ['borg', 'Nefes darlığı'], ['pain', 'Ağrı']].filter(([id]) => !in010(id)).map(([, a]) => a);
+  if (bad.length) { $('saveMsg').textContent = bad.join(', ') + ' 0 ile 10 arasında olmalı. Düzeltip tekrar kaydet.'; return; }
+  const L = load(), e = EXERCISES[$('ex').value], hrs = hrSamples.map(x => x[1]);
+  const entry = { tarih: new Date().toLocaleString('tr-TR'), hareket: e.ad, tekrar: setReps.length, yuk: $('load').value, rpe: $('rpe').value, borg: $('borg').value, agri: $('pain').value, not: $('note').value,
+    hizli_tekrar: setReps.filter(r => r.fast).length, hedefe_ulasan: setReps.filter(r => r.reached).length, ort_hareket_derece: setReps.length ? Math.round(setReps.reduce((a, r) => a + r.rangeDeg, 0) / setReps.length) : 0,
+    ort_tekrar_sn: setReps.length ? +(setReps.reduce((a, r) => a + (r.total || 0), 0) / setReps.length).toFixed(1) : 0,
+    nabiz_ort: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : '', nabiz_max: hrs.length ? Math.max(...hrs) : '',
+    tekrarlar: setReps.map(r => ({ n: r.n, sn: +(r.rel ?? 0).toFixed(1), derece: r.rangeDeg, hedef: r.reached, hizli: r.fast, sure: +(r.total || 0).toFixed(1) })), video_id: '' };
+  if (recBlob) { const id = 'rec-' + Date.now(); try { await idb('readwrite', (st) => st.put({ blob: recBlob, mime: recMime }, id), 'rec'); entry.video_id = id; } catch (er) { $('saveMsg').textContent = 'Video saklanamadı (yer yetersiz olabilir); set bilgisi kaydedildi.'; } }
+  L.push(entry); localStorage.setItem(KEY, JSON.stringify(L)); render(); recBlob = null; hrSamples = []; setReps = []; counter.reset(); $('n').textContent = 0;
+  if (!$('saveMsg').textContent.startsWith('Video saklanamadı')) $('saveMsg').textContent = 'Kaydedildi' + (entry.video_id ? ' (video ile).' : '.');
+  if (Number($('pain').value) >= 4) { $('cue').textContent = 'Ağrı yüksek yazıldı: bir sonraki seti yapma, hekime/fizyoterapiste haber ver.'; say('Ağrı yüksek. Bir sonraki seti yapma, hekimine haber ver.'); }
+};
+// Oynatıcı: tekrarlara atla
+let playIdx = -1, playUrl = null;
+async function openPlay(i) {
+  const r = load()[i]; if (!r || !r.video_id) return; playIdx = i;
+  let rec_ = null; try { rec_ = await idb('readonly', (st) => st.get(r.video_id), 'rec'); } catch (e) {}
+  if (!rec_) { $('saveMsg').textContent = 'Bu setin videosu bu cihazda bulunamadı.'; return; }
+  if (playUrl) URL.revokeObjectURL(playUrl); playUrl = URL.createObjectURL(rec_.blob); const pv = $('pv'); pv.src = playUrl;
+  // tarayıcı kaydı (webm) süre bilgisi taşımaz: sona atlayıp süreyi öğret, sonra başa dön
+  pv.onloadedmetadata = () => { if (pv.duration === Infinity) { pv.ontimeupdate = () => { pv.ontimeupdate = null; pv.currentTime = 0; }; pv.currentTime = 1e7; } };
+  $('playT').textContent = r.tarih + ' · ' + r.hareket + ' · ' + r.tekrar + ' tekrar';
+  $('marks').innerHTML = (r.tekrarlar || []).map(x => '<button class="' + (x.hizli || !x.hedef ? 'w' : '') + '" data-s="' + x.sn + '">' + x.n + ' · ' + x.sn + ' sn' + (x.hizli ? ' · hızlı' : '') + (!x.hedef ? ' · sığ' : '') + '</button>').join('');
+  $('marks').querySelectorAll('button').forEach(b => b.onclick = () => { $('pv').currentTime = Math.max(0, Number(b.dataset.s) - 3); $('pv').play().catch(() => {}); });
+  $('play').showModal ? $('play').showModal() : $('play').setAttribute('open', '');
+}
+$('pClose').onclick = () => { $('pv').pause(); $('play').close ? $('play').close() : $('play').removeAttribute('open'); };
+$('pDl').onclick = async () => { const r = load()[playIdx]; const rec_ = await idb('readonly', (st) => st.get(r.video_id), 'rec'); const a = document.createElement('a'); a.href = URL.createObjectURL(rec_.blob); a.download = 'set-' + r.video_id + (rec_.mime.includes('mp4') ? '.mp4' : '.webm'); a.click(); };
+$('pDel').onclick = async () => { const L = load(), r = L[playIdx]; if (!r || !confirm('Bu setin videosu silinsin mi? (Set bilgisi kalır)')) return;
+  await idb('readwrite', (st) => st.delete(r.video_id), 'rec'); r.video_id = ''; localStorage.setItem(KEY, JSON.stringify(L)); $('pClose').click(); render(); };
 function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
 $('json').onclick = () => dl('egzersiz-kayit.json', JSON.stringify(load(), null, 1), 'application/json');
-$('csv').onclick = () => { const L = load(); if (!L.length) return; const k = Object.keys(L[0]); dl('egzersiz-kayit.csv', '\ufeff' + [k.join(';')].concat(L.map(r => k.map(x => String(r[x] ?? '').replace(/;/g, ',')).join(';'))).join('\n'), 'text/csv'); };
-$('clr').onclick = () => { if (confirm('Tüm kayıtlar silinsin mi?')) { localStorage.removeItem(KEY); render(); } };
+$('csv').onclick = () => { const L = load(); if (!L.length) return; const k = Object.keys(L[L.length - 1]).filter(x => x !== 'tekrarlar');
+  dl('egzersiz-kayit.csv', '﻿' + [k.join(';')].concat(L.map(r => k.map(x => String(r[x] ?? '').replace(/;/g, ',')).join(';'))).join('\n'), 'text/csv'); };
+$('clr').onclick = async () => { if (confirm('Tüm set kayıtları ve set videoları silinsin mi?')) { localStorage.removeItem(KEY); try { await idb('readwrite', (st) => st.clear(), 'rec'); } catch (e) {} render(); } };
 render(); showDemo();
-window.__app = { ensureModel, get reps() { return setReps; } };
+window.__app = { ensureModel, get reps() { return setReps; }, get mode() { return mode; }, beginSet, onIntent, onHR };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script></body></html>
