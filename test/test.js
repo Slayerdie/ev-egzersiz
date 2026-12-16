@@ -27,7 +27,8 @@ assert(c.reps.length >= 5, 'aykırı sonrası ' + c.reps.length);
 let b = []; for (let i = 0; i < 4; i++) b = b.concat(wave(125, 180, i * 6, 6));
 assert.strictEqual(run(EXERCISES.bridge, b).reps.length, 4);
 // gürültü ve tek kare sıçramaları tekrar saymaz
-let n = []; for (let i = 0; i < 300; i++) n.push([170 + (Math.random() - 0.5) * 6 + (i % 50 === 0 ? 60 : 0), i / 30]);
+let sd = 1; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;  // tohumlu: her çalıştırmada aynı gürültü
+let n = []; for (let i = 0; i < 300; i++) n.push([170 + (rnd() - 0.5) * 6 + (i % 50 === 0 ? 60 : 0), i / 30]);
 assert.strictEqual(run(EXERCISES.squat, n).reps.length, 0, 'gürültü');
 // genlik eşiğin altında (10°) kıpırdanma sayılmaz
 assert.strictEqual(run(EXERCISES.squat, cat(wave(170, 160, 0, 3), wave(170, 160, 3, 3))).reps.length, 0);
@@ -41,7 +42,7 @@ const body = (ankY) => { const a = []; for (let i = 0; i < 33; i++) a.push({ x: 
 let ch = frameCheck(EXERCISES.squat, body(0.9), 0); assert(ch.every(x => x.ok)); assert.strictEqual(frameAdvice(ch), '');
 ch = frameCheck(EXERCISES.squat, body(1.05), 0); assert.strictEqual(ch.find(x => x.k === 'ank').ok, false); assert(frameAdvice(ch).startsWith('Ayakların'));
 console.log('TÜM TESTLER GEÇTİ (kadraj dahil)');
-// tempo hatası (Emre 13.12: yavaş yaptığında da 'hızlı' diyordu): ilk tekrar ve her yeni derinlik
+// tempo hatası (13.12 deneme kaydı: yavaş yaptığında da 'hızlı' diyordu): ilk tekrar ve her yeni derinlik
 const { ReadyGate, voiceIntent, parseHR } = require('../src/core.js');
 let st = []; for (let i = 0; i < 30; i++) st.push([170, i / 30]);           // 1 sn ayakta
 let t2 = 1; for (let i = 0; i < 4; i++) { st = st.concat(wave(170, 100 - i * 5, t2, 3.5)); t2 += 3.5; } // her tekrar biraz daha derin, 3,5 sn
@@ -70,7 +71,7 @@ const H = ht.finish(); assert(Math.abs(H.total - 8.8) < 0.3, 'toplam ' + H.total
 let sp = []; for (let i = 0; i < 60; i++) sp.push([170 + (i % 7) - 3, i / 5]); sp.splice(30, 0, [52, 6.05]);
 assert.strictEqual(run(EXERCISES.squat, sp).reps.length, 0, 'sıçrama tekrar saydı');
 const pose = (lx, rx) => { const a = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 })); a[11] = { x: lx, y: 0.3 }; a[12] = { x: rx, y: 0.3 }; a[23] = { x: lx + 0.01, y: 0.55 }; a[24] = { x: rx - 0.01, y: 0.55 }; return a; };
-assert(viewAdvice(EXERCISES.squat, pose(0.42, 0.58)).startsWith('Yan dön'), 'önden duruş yakalanmalı');   // Emre 13.12: önden durdu
+assert(viewAdvice(EXERCISES.squat, pose(0.42, 0.58)).startsWith('Yan dön'), 'önden duruş yakalanmalı');   // 13.12 denemesi: önden durulmuştu
 assert.strictEqual(viewAdvice(EXERCISES.squat, pose(0.49, 0.51)), '');
 assert.strictEqual(viewAdvice(EXERCISES.lateral, pose(0.42, 0.58)), '');
 assert(viewAdvice(EXERCISES.lateral, pose(0.49, 0.51)).startsWith('Telefona önden'));
@@ -101,8 +102,9 @@ for (const [k, d] of Object.entries(DEMOS)) { if (d.rig !== 'side') { assert(dem
   const vm = new ViewMeter(9); for (let i = 0; i < 8; i++) vm.update('ön'); vm.update('yan'); assert.strictEqual(vm.kind(), 'ön'); for (let i = 0; i < 6; i++) vm.update('yan'); assert.strictEqual(vm.kind(), 'yan'); }
 // 13.12 üç squat setinin açı serisi: 12 / 15 / 15 iniş
 // kişisel veri depoda tutulmaz: dosya yalnız yerel test ortamında varsa çalışır
-const KISISEL = '/home/claude/work/app/eval/emre_20261213_seri.json';
-if (require('fs').existsSync(KISISEL)) for (const [r, n] of require(KISISEL).map((r, i) => [r, [12, 15, 15, 15, 16][i]])) { const c = new RepCounter(/Omuz/.test(r.hareket || '') ? EXERCISES.press : EXERCISES.squat); for (const [tt, v] of r.aci_seri) c.update(v, tt); assert.strictEqual(c.reps.length, n, r.tarih + ' sayım ' + c.reps.length); }
+const KISISEL = process.env.EGZ_KISISEL_SERI || '';
+if (!KISISEL || !require('fs').existsSync(KISISEL)) console.log('ATLANDI: kişisel açı serisi regresyonu (EGZ_KISISEL_SERI tanımlı değil; veri depoda tutulmaz)');
+else if (require('fs').existsSync(KISISEL)) for (const [r, n] of require(KISISEL).map((r, i) => [r, [12, 15, 15, 15, 16][i]])) { const c = new RepCounter(/Omuz/.test(r.hareket || '') ? EXERCISES.press : EXERCISES.squat); for (const [tt, v] of r.aci_seri) c.update(v, tt); assert.strictEqual(c.reps.length, n, r.tarih + ' sayım ' + c.reps.length); }
 // kalça-diz-ayak ölçümleri
 { const { legAbd, footPitch, legSpread } = require('../src/core.js');
   const B = () => Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.9 }));
@@ -141,3 +143,15 @@ if (require('fs').existsSync(KISISEL)) for (const [r, n] of require(KISISEL).map
 console.log('TÜM TESTLER GEÇTİ (yeni ölçümler, süre tutma, sıçrama kapısı dahil)');
 console.log('TÜM TESTLER GEÇTİ (tempo düzeltmesi, hazır kapısı, sesli komut, nabız dahil)');
 console.log('TÜM TESTLER GEÇTİ: açı, uyarlanır sayaç (6 squat, sığ tekrar, hedef/hız bayrakları, aykırı kare), köprü, gürültü, küçük genlik, taraf kilidi');
+
+// ---- egz-v18: denetim bulguları (sesli komut olumsuzlama, BLE DataView, virgüllü değer, elle nabız, dosya adı sırası)
+{ const C = require('../src/core.js');
+  for (const x of ['hazır değilim', 'tamam değil', 'evet ağrım var', 'hayır', 'bekle', 'başlama']) assert.strictEqual(C.voiceIntent(x), null, 'başlatmamalı: ' + x);
+  assert.strictEqual(C.voiceIntent('dur, ağrı var'), 'stop'); assert.strictEqual(C.voiceIntent('evet başla'), 'start');
+  const dv = new DataView(new Uint8Array([9, 0x00, 72, 7]).buffer, 1, 2); assert.strictEqual(C.parseHR(dv), 72, 'DataView ofseti');
+  assert.strictEqual(C.parseHR(new DataView(new Uint8Array([0x01, 0x2c, 0x01]).buffer)), 300); assert.strictEqual(C.parseHR([0x01, 0x2c]), null, 'kesik 16 bit'); assert.strictEqual(C.parseHR([0x00]), null);
+  const L = [{ agri: '7,5' }, { rpe: '3' }, { borg: '12' }]; assert.strictEqual(C.migrateLog(L), 2); assert.strictEqual(L[0].agri, '7.5'); assert.strictEqual(L[1].rpe, '3'); assert.strictEqual(L[2].borg, ''); assert.strictEqual(C.migrateLog(L), 0);
+  const E = { baslangic_ms: 1000, bitis_ms: 61000, nabiz_ort: 95, nabiz_max: 120 }; C.matchHR([E], [[2000, 100], [50000, 140]]);
+  assert.strictEqual(E.nabiz_ort, 95, 'kaynaksız elle nabız korunmalı'); assert.strictEqual(E.saglik_nabiz_max, 140);
+  for (const [f, k] of [['leg press 1.mp4', 'legpress'], ['Hip extension.mp4', 'leglower'], ['hamstring curl.mp4', 'hamcurl'], ['hamstring germe.mp4', 'stretch'], ['Bantli squat.mp4', 'squat'], ['omuz press.mp4', 'press'], ['constructor - x.mp4', null]]) assert.strictEqual(C.matchExercise(f), k, f);
+  console.log('TÜM TESTLER GEÇTİ (v18: sesli komut olumsuzlama, BLE DataView, virgüllü değer, elle nabız, dosya adı sırası)'); }

@@ -47,14 +47,14 @@ Ev egzersiz programındaki hareketlerde tekrar saymak, tempo ve kaba duruş uyar
 
 - Kamera modu (13.12.2026, Chromium sahte kamera, localhost): 5 sn geri sayım, kadraj göstergesi, canlı sayım (döngüdeki köprü videosunda ~2 turda 8 tekrar, 6 kare/sn), set bitirme; sayfa hatası yok.
 
-- Tempo hatası (Emre'nin telefon kaydı 13.12: 11 tekrarın 5'i 'hızlı'): süre tekrarın bir kısmından ölçülüyordu, ilk/derinleşen tekrarda ~0 çıkıyordu; artık tekrarın tamamından ölçülüyor (birim testi eklendi).
+- Tempo hatası (kullanıcının telefon kaydı 13.12: 11 tekrarın 5'i 'hızlı'): süre tekrarın bir kısmından ölçülüyordu, ilk/derinleşen tekrarda ~0 çıkıyordu; artık tekrarın tamamından ölçülüyor (birim testi eklendi).
 - Tam akış (13.12.2026, Chromium sahte kamera): hazırlık → pozisyon tamam → sesli 'başla' (taklit) → sayım (5 tekrar, hiçbiri hızlı değil, ort. 4 sn) → 'dur' → video 0,4 MB → kayıt (ağrı 12 reddedildi) → oynatıcı (süre 32 sn, 5 işaret, atlama) → nabız ort/maks kaydı; sesli komut kapalıyken 3 sn sonra kendiliğinden başlama; sayfa hatası yok. Video modu regresyonu: köprü 4/4.
 
 - iPhone arayüzü (Chromium + iPhone tarayıcı kimliği; WebKit motoru bu ortamda kurulamadı): ana ekran uyarısı, Apple Watch rehberi, elle nabız kaydı ve doğrulaması; sesli komut yedeği (12 sn → 3 sn → set başladı).
 
 - Tam ekran + özet + el kontrolü (13.12.2026, Chromium sahte kamera, 390×844): el ile Başla → 5 tekrar → 'dur' → özet (31 sn, uç 179°, ort. 55°, yorgunluk dengeli, video) → el ile 'Kaydet · sonraki set' → kayıt (5 tekrar, RPE 4, yorgunluk, açı serisi, video) → SET 2 hazırlığı → Vazgeç; sayfa hatası yok. El kontrolü testte sahte el pozuyla yapıldı.
 
-- Donma dayanıklılığı (Emre'nin iPhone'unda set başında ekran dondu, 13.12): döngüde hata yakalama (hata ekranda yazar, döngü kırılmaz), görüntü durursa bekçi yeniden oynatır, kayıt konuşmadan 0,6 sn sonra başlar, iPhone'da kayıt 10 kare/sn ve 600 kbps. Test: set sırasında görüntü durduruldu + bir karede hata fırlatıldı → hata yazısı göründü, bekçi 1 kez tetiklendi, sayım sürdü (0:24, 3 tekrar).
+- Donma dayanıklılığı (iPhone'da set başında ekran dondu, 13.12): döngüde hata yakalama (hata ekranda yazar, döngü kırılmaz), görüntü durursa bekçi yeniden oynatır, kayıt konuşmadan 0,6 sn sonra başlar, iPhone'da kayıt 10 kare/sn ve 600 kbps. Test: set sırasında görüntü durduruldu + bir karede hata fırlatıldı → hata yazısı göründü, bekçi 1 kez tetiklendi, sayım sürdü (0:24, 3 tekrar).
 - Yan duruş kontrolü: yan görünüm isteyen harekette önden durulursa hazırlıkta 'Yan dön' (birim testi).
 
 ## Doğrulanmayanlar
@@ -102,3 +102,21 @@ Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve 
 
 ## Sürüm egz-v17 (13.12.2026)
 - **Apple Sağlık nabız eşleştirme:** "❤ Sağlık nabzını ekle" ile Sağlık dışa aktarımındaki export.xml (akış halinde, 60 MB+ denendi) ya da Kestirme çıktısı CSV (tarih,değer) okunur; setlerin zaman aralığındaki nabız ortalama/maksimumu sete yazılır. Yeni setlerde başlangıç-bitiş zamanı kaydedilir (tam eşleşme); eskilerde kayıt anı ve set süresinden yaklaşık. Elle girilmiş nabız korunur, Sağlık değeri ayrı alana yazılır. Veri telefondan çıkmaz.
+
+## Sürüm egz-v18 (16.12.2026)
+Kod denetimi (9 parça, bulgular tek tek kodda doğrulandı) sonrası hata ve güvenlik düzeltmeleri; sayım eşikleri ve hareket tanımları değişmedi.
+- **Bağlantısız açılış:** poz kütüphanesi gerektiğinde yüklenir. İnternet yoksa uygulama yine açılır (hareket listesi, kamerasız hareketler, elle kayıt, yedek, CSV); kamera açılınca anlaşılır uyarı. Önceden modül hiç çalışmıyordu (liste boş).
+- **Geri sayımda Vazgeç:** set artık başlamaz (önceden kamera kapansa da set moduna giriyordu). Set sürerken kamera çevirme engellendi (önceden o ana kadar sayılan tekrarlar kaydedilmeden sıfırlanıyordu).
+- **Nabız sınırı:** kalıcı kırmızı uyarı bandı (ekran okuyucu için uyarı rolü, titreşim); sayım metni üzerine yazamaz, nabız sınırın altına inince kalkar. Bluetooth paketi ofsetli gelse de doğru okunur.
+- **Kayıt güvenliği:** kayıt listesi bozuksa ham hali `egzersiz_log_v1_bozuk` anahtarına yedeklenir ve yeni kayıt eskisini silmez; yer dolunca açık mesaj (video yetim kalmaz); eski kayıt düzeltmesinden önce `_g17` yedeği.
+- **Yedek yükleme:** içe aktarılan dosyadaki metin HTML olarak çalıştırılamaz (tekrar düğmeleri DOM ile kurulur).
+- **CSV:** bütün kayıt türlerinin sütunları, tırnaklı hücreler, `= + - @` ile başlayan metin formül olarak açılmaz.
+- **Veri:** "7,5" gibi virgüllü değer geçerli sayılır; kaynağı boş elle girilmiş nabız Apple Sağlık verisiyle ezilmez.
+- **Sesli komut:** "hazır değilim", "tamam değil", "evet ağrım var", "hayır", "bekle" seti başlatmaz; uygulama konuşurken duyulan ses komut sayılmaz.
+- **Ağrı ≥ 4 ile seans kapanınca** gerekçe ekranda yazılır.
+- **Dosya adı eşleştirme:** "leg press", "hip extension", "hamstring curl" doğru harekete gider.
+- **Kararlılık:** örnek pencere ve görüntü bekçisi döngüleri birikmez; set özeti/indirme bağlantıları bellekte kalmaz; depolama işlemi iptal olursa takılmaz; service worker yalnız tam yanıtı önbelleğe yazar, çevrimdışı sayfa açılışında index'e döner.
+- **Erişilebilirlik ve kurulum:** tekrar sayısı ve mesajlar ekran okuyucuya duyurulur, hareket listesine etiket, 44 px dokunma hedefleri; 180/512 px ve maskable simge, manifest açıklaması.
+- **Gizlilik:** kod ve testteki kişi adları kaldırıldı; kişisel açı serisi testi yalnız `EGZ_KISISEL_SERI` tanımlıysa çalışır, yoksa "ATLANDI" yazar.
+- Test kanıtı: `node test/test.js` (yeni v18 testleri dahil) geçti. Chromium (390×844 ve 844×390, sahte kamera, poz modeli taklidi): bozuk kayıt yedeği, kötü niyetli yedekte script çalışmadı (0), CSV karışık kayıt + formül koruması, geri sayımda Vazgeç → `idle` (v17'de aynı akış `set`), set sırasında kamera çevirme engeli, nabız bandı göründü/kalktı, bağlantısız açılışta 29 hareket listelendi (v17: 0); sayfa hatası 0.
+- Doğrulanmayanlar: gerçek iPhone/Android cihazda, gerçek poz modeliyle sayım; gerçek Bluetooth nabız cihazı; ekran okuyucu ile kullanım.

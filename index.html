@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ev Egzersiz Asistanı</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111418">
-<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:#111418;color:#e8ecf1}
@@ -51,7 +51,7 @@ body.session #rail>#go{font-size:24px;padding:14px 40px}
 body.session #pip:not([hidden]){display:block;position:absolute;top:calc(env(safe-area-inset-top) + 118px);right:10px;width:min(30vw,170px);background:#0b1118;border:1px solid #2b8cff66;border-radius:12px;overflow:hidden;z-index:5;box-shadow:0 4px 18px #0009}
 body.session #pip video,body.session #pip canvas{width:100%!important;height:auto!important;max-height:none!important;position:static!important;transform:none!important;object-fit:cover}
 body.session #pip canvas{aspect-ratio:3/4}
-#pipX{position:absolute;top:4px;right:4px;width:30px;height:30px;padding:0;font-size:14px;min-height:0}
+#pipX{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;font-size:16px;min-height:0}
 @media (orientation:landscape){ body.session #pip:not([hidden]){top:68px;right:calc(clamp(240px,34vw,400px) + 10px);width:min(17vw,150px)} body.session #pip video{max-height:calc(100vh - 90px)!important;object-fit:contain} }
 #demoBox summary{cursor:pointer;padding:2px 0 6px}#steps{margin:0 0 8px;padding-left:20px;line-height:1.45}
 #demo{width:100%;max-height:60vh;border-radius:10px;background:#000;margin:6px 0}
@@ -64,7 +64,9 @@ body.session #pip canvas{aspect-ratio:3/4}
 .stage video,.stage canvas{max-height:75vh;object-fit:contain}
 
 #tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}#tools label{font-size:14px;display:flex;gap:4px;align-items:center}
-#tools input[type=checkbox]{width:20px;height:20px}
+#tools input[type=checkbox]{width:22px;height:22px}
+#tools label:has(input[type=checkbox]){display:inline-flex;align-items:center;gap:6px;min-height:44px}
+#hrWarn{position:absolute;left:12px;right:12px;top:100px;z-index:30;padding:10px 14px;border-radius:12px;background:#b3261e;color:#fff;font-weight:700;font-size:18px;text-align:center;box-shadow:0 2px 12px #000a}
 #hr{position:absolute;top:8px;left:12px;font-size:26px;font-weight:700;color:#ff6b6b;text-shadow:0 1px 6px #000;pointer-events:none}
 #go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;padding:18px 34px;border-radius:16px;background:#2f9e6b;border:0;color:#fff;font-weight:700;box-shadow:0 4px 20px #0008}
 #phase{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:15px;padding:4px 10px;border-radius:8px;background:#000a;color:#fff;pointer-events:none}
@@ -109,7 +111,7 @@ body.session #phase{display:none!important}
 <header><b>Tedavi değildir.</b> Hareket, yük ve sıklık kararı hekimindir. Ağrı, baş dönmesi, nefes darlığı, morarma ya da kanama olursa <b>dur</b>. Nefesini tutma. Görüntü telefondan çıkmaz.</header>
 <main>
 <div class="row">
- <select id="ex"></select>
+ <select id="ex" aria-label="Hareket seç"></select>
  <button id="cam" class="p">Kamerayı aç</button>
  <button id="guide" class="p" type="button" hidden>▶ Sesli başlat</button>
 </div>
@@ -139,12 +141,12 @@ body.session #phase{display:none!important}
  <small id="demoMsg">Animasyon uygulamaya gömülü, silinmez. Örnek video paketini Dosyalar'a kaydedip buradan hepsini birden seçebilirsin; adından harekete eşleşir. Videolar yalnız bu telefonda (ana ekran uygulamasında) saklanır.</small>
  <div id="links"></div></details>
 <div id="frame"></div>
-<div class="stage" id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="sTop"><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button id="sFin" class="glass air" type="button">■ Seti bitir</button><span class="pill" id="sLbl">SET 1</span></div><div style="display:flex;gap:6px"><button id="sHand" class="glass ghost" type="button">✋ El</button><button id="sClose" class="glass ghost air" type="button">✕</button></div></div><div id="pip" hidden><video id="pipV" muted loop playsinline></video><canvas id="pipC"></canvas><button id="pipX" class="glass ghost" type="button" aria-label="Örneği gizle">✕</button></div><div id="count" hidden></div><div id="hr" hidden></div><div id="phase" hidden></div><div id="rail"><div id="said" hidden></div><div id="ovc"></div><button id="go" class="air" type="button" hidden>Başla</button><span class="pill" id="sStat">HAZIRLIK</span><div id="ovn">0</div></div></div>
-<div class="hud"><div><div class="big" id="n">0</div><small>tekrar</small></div>
+<div class="stage" id="stage"><div id="hrWarn" role="alert" hidden></div><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="sTop"><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button id="sFin" class="glass air" type="button">■ Seti bitir</button><span class="pill" id="sLbl">SET 1</span></div><div style="display:flex;gap:6px"><button id="sHand" class="glass ghost" type="button">✋ El</button><button id="sClose" class="glass ghost air" type="button">✕</button></div></div><div id="pip" hidden><video id="pipV" muted loop playsinline></video><canvas id="pipC"></canvas><button id="pipX" class="glass ghost" type="button" aria-label="Örneği gizle">✕</button></div><div id="count" hidden></div><div id="hr" hidden></div><div id="phase" hidden></div><div id="rail"><div id="said" hidden></div><div id="ovc"></div><button id="go" class="air" type="button" hidden>Başla</button><span class="pill" id="sStat">HAZIRLIK</span><div id="ovn">0</div></div></div>
+<div class="hud"><div><div class="big" id="n" aria-live="polite" aria-atomic="true">0</div><small>tekrar</small></div>
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
-<div id="status"><small>Model henüz yüklenmedi.</small></div>
-<small id="diag"></small> <small style="opacity:.6">· Sürüm v17 (Apple Sağlık nabız eşleştirme)</small>
+<div id="status" aria-live="polite"><small>Model henüz yüklenmedi.</small></div>
+<small id="diag"></small> <small style="opacity:.6">· Sürüm v18 (güvenli kayıt, kalıcı nabız uyarısı)</small>
 <h3>Geçmiş setler</h3>
 <details id="manual"><summary>Elle set ekle (kamera olmadan)</summary>
 <div class="f">
@@ -158,7 +160,7 @@ body.session #phase{display:none!important}
 </div>
 <div class="row"><button id="save" class="p">Seti kaydet</button></div></details>
 <div class="row"><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="imp" type="button">Yedek yükle (JSON)</button><button id="hk" type="button">❤ Sağlık nabzını ekle</button><input id="hkFile" type="file" accept=".xml,.csv,.txt,.json,text/xml,text/csv,text/plain" hidden><input id="impFile" type="file" accept="application/json,.json" hidden><button id="clr" class="d">Kayıtları sil</button></div>
-<small id="saveMsg"></small>
+<small id="saveMsg" role="status" aria-live="polite"></small>
 <table id="log"></table>
 <small>Kayıtlar ve set videoları yalnız bu telefonun tarayıcısında durur (sunucuya gitmez). Uygulamanın verisini silersen ya da tarayıcı verisini temizlersen kaybolur; düzenli CSV/JSON indir.</small>
 <dialog id="play"><b id="playT"></b><video id="pv" controls playsinline></video><div id="marks"></div>
@@ -182,7 +184,7 @@ body.session #phase{display:none!important}
   <div><label>Ağrı (0-10)</label><input id="sPain" type="number" min="0" max="10"></div>
   <div><label>Nabız ort. (saatten)</label><input id="sHrA" type="number" min="30" max="230"></div>
   <div><label>Nabız maks. (saatten)</label><input id="sHrM" type="number" min="30" max="230"></div>
-  <div><label>Not</label><input id="sNote"></div></div><small id="sumMsg"></small></div>
+  <div><label>Not</label><input id="sNote"></div></div><small id="sumMsg" role="status" aria-live="polite"></small></div>
  <div class="sbtn"><button id="sumNext" class="glass air" type="button">Kaydet · sonraki set</button><button id="sumDone" class="glass ghost air" type="button">Kaydet · bitir</button><button id="sumDrop" class="glass ghost air" type="button">Kaydetmeden kapat</button></div>
 </section>
 </main>
@@ -257,7 +259,7 @@ const EXERCISES = {
     links: [], view: 'ön', held: (l) => Math.abs(l[27].y - l[28].y) > 0.035 && (l[27].visibility ?? 1) > 0.5 && (l[28].visibility ?? 1) > 0.5, cues: [] },
   breath: { ad: 'Diyafram nefesi (sesli)', kind: 'guided', plan: { type: 'breath', cycles: 6, inSec: 4, outSec: 6 }, steps: ['Sırtüstü yat ya da dik otur, bir el göğüste bir el karında', 'Burundan 4 sn nefes al, karın yükselsin', 'Ağızdan 6 sn yavaşça ver', 'Nefesi zorlama, baş dönmesi olursa dur'], links: [], cues: [] },
   stretch: { ad: 'Arka bacak germe (sesli)', kind: 'guided', plan: { type: 'stretch', sides: ['Sağ', 'Sol'], rounds: 2, holdSec: 20, restSec: 10 }, steps: ['Sırtüstü yat, bir bacağı bantla yukarı kaldır', 'Diz düz, hafif gerilme hissi yeterli; ağrı olmamalı', '20 sn tut, nefes rahat', 'Diğer bacakla tekrarla'], links: [], cues: [] },
-  // ---- Kalça · diz · ayak ek hareketleri (13.12.2026 araştırma raporu: Otago, ROS, TFTF; Emre'nin referans videoları V1/V2) ----
+  // ---- Kalça · diz · ayak ek hareketleri (13.12.2026 araştırma raporu: Otago, ROS, TFTF; kullanıcının referans videoları V1/V2) ----
   hipabd: { ad: 'Ayakta yana bacak açma (tezgâh destekli)', grp: 'kdz', vertex: null, need: ['hip','knee','ank'], both: true, steps: ['Tezgâhın yanında dur, bir elinle tutun; bant ayak bileklerinin hemen üstünde', 'Dizin düz, ayak ucu önde, bacağı yana aç (2–3 sn)', 'Gövdeyi yana eğme, kalça kalkmasın', 'Yavaşça indir (4–5 sn); nefes tutma, diğer bacakla da yap'],
     links: [], view: 'ön', dir: 'up', target: 20, minAmp: 10, minSec: 1.2, unit: '°',
     metric: (l, s, a) => Math.max(legAbd(l, 0, a), legAbd(l, 1, a)), cues: [['lean', 10, 'Gövdeni dik tut, yana eğilme']] },
@@ -290,12 +292,12 @@ const EXERCISES = {
   wallsit: { ad: 'Duvara yaslanma (sığ, süre)', grp: 'kdz', kind: 'hold', holdSec: 20, holdHint: 'Sırtını duvarda kaydırıp hafifçe in (diz 110–150°)', holdDone: 'Süre tamam. Duvardan iterek yavaşça kalk.', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Sırtın duvarda, ayaklar duvardan bir ayak boyu önde', 'Sırtını duvarda kaydırarak hafifçe in (dizler ~130–140°), derine inme', 'Nefes tutmadan, sesli sayarak tut', 'Duvardan iterek yavaşça kalk'],
     links: [], view: 'yan', metric: (l, s, a) => Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)),
     held: (l, a = 1) => { const k = Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)); return k >= 110 && k <= 150; }, cues: [] },
-  // ---- Eliptik bisiklet (Dynamic E-16, Emre 13.12): yandan diz açısı salınımı = devir; süre ve dakikada devir izlenir ----
+  // ---- Eliptik bisiklet (Dynamic E-16, 13.12): yandan diz açısı salınımı = devir; süre ve dakikada devir izlenir ----
   elliptical: { ad: 'Eliptik bisiklet (süre ve devir)', grp: 'kdz', cardio: true, goalMin: 10, vertex: 'knee', need: ['hip','knee','ank'], steps: ['Telefonu bisikletin yanına, 2–3 m uzağa koy; tüm vücudun görünsün', 'Önce kollara tutun, sonra pedallara çık; direnci en düşükte başla', 'Gövde dik, rahat tempo: konuşabileceğin kadar nefes (zorluk 11–13/20)', 'Bitirirken yavaşla, makine durunca kollara tutunarak in'],
     links: [], view: 'yan', dir: 'down', targetRel: 20, minAmp: 15, minSec: 0.6, minRep: 0.5,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a), cues: [['trunk', 35, 'Gövdeni dik tut, kollara yaslanma']] },
   shortfoot: { ad: 'Kısa ayak (ayak kemeri, sesli)', grp: 'den', kind: 'guided', plan: { type: 'timer', sides: ['Sağ', 'Sol'], rounds: 5, holdSec: 5, restSec: 4, say: 'ayak. Başparmak tabanını topuğa doğru çek, kemeri yükselt. Parmakları kıvırma.' }, steps: ['Otur, ayakların yerde', 'Parmakları kıvırmadan başparmak tabanını topuğa doğru çek; ayak kemeri yükselsin', '5 sn tut, bırak', 'Her ayakla 5 kez'], links: [], cues: [] },
-  // ---- @hbpilates referansları (13.12, Emre'nin gönderdiği videolar): Chair Sit + mini band, Knee Extension, Up/Down Bicycle ----
+  // ---- @hbpilates referansları (13.12, kullanıcının gönderdiği videolar): Chair Sit + mini band, Knee Extension, Up/Down Bicycle ----
   chairsit: { ad: 'Sandalyeye dokun-kalk (diz üstü bant)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Bandı dizlerinin hemen üstüne geçir; sandalye arkası duvara dayalı olsun', 'Eller göğüs önünde birleşik, dizleri banda karşı hafifçe dışa it', 'Kalçanı geriye gönderip sandalyeye yalnız dokun (3 sn), oturup gevşeme', 'Topuklardan iterek kalk (2 sn); dizler içe kapanmasın, göğüs dik'],
     links: [], view: 'yan', dir: 'down', target: 110, minAmp: 30, minSec: 1.8,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a), cues: [['trunk', 60, 'Göğsünü dik tut, öne kapanma']],
@@ -559,7 +561,8 @@ function setWindow(e) { if (e.baslangic_ms && e.bitis_ms) return [e.baslangic_ms
 // Nabız örneklerini setlere eşleştir; elle girilmiş değer varsa ayrı alana yazar
 function matchHR(entries, samples) { let n = 0; const S = [...samples].sort((a, b) => a[0] - b[0]);
   for (const e of entries) { const w = setWindow(e); if (!w) continue; const v = S.filter(([t]) => t >= w[0] && t <= w[1] + 30000).map(x => x[1]); if (!v.length) continue;
-    const ort = Math.round(v.reduce((a, b) => a + b, 0) / v.length), mx = Math.round(Math.max(...v)), manual = e.nabiz_kaynak && !/Sağlık/.test(e.nabiz_kaynak) && (e.nabiz_ort || e.nabiz_max);
+    // elle girilmiş nabız korunur: kaynak boş eski kayıtlar da elle sayılır (yalnız 'Apple Sağlık' kaynaklı değer güncellenir)
+    const ort = Math.round(v.reduce((a, b) => a + b, 0) / v.length), mx = Math.round(Math.max(...v)), manual = (e.nabiz_ort || e.nabiz_max) && !/Sağlık/.test(e.nabiz_kaynak || '');
     if (manual) Object.assign(e, { saglik_nabiz_ort: ort, saglik_nabiz_max: mx }); else Object.assign(e, { nabiz_ort: ort, nabiz_max: mx, nabiz_kaynak: 'Apple Sağlık' });
     Object.assign(e, { saglik_ornek: v.length, saglik_eslesme: w[2] }); n++; } return n; }
 
@@ -610,13 +613,16 @@ class ReadyGate {
 function voiceIntent(text) {
   const n = String(text).toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u');
   if (/\b(dur|bitir|bitti|bitti̇|stop|yeter)\b/.test(n)) return 'stop';
+  // olumsuz ya da belirsiz cümle seti başlatmaz: "hazır değilim", "tamam değil", "evet ağrım var", "hayır", "bekle"
+  if (/\b(degil|degilim|hayir|yok|bekle|agri|agrim|agriyor)\b/.test(n)) return null;
   if (/\b(basla|baslat|baslayalim|evet|tamam|hazirim|hazir)\b/.test(n)) return 'start';
   return null;
 }
 // Bluetooth Heart Rate Measurement (0x2A37) baytlarından nabız
 function parseHR(bytes) {
-  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  if (!b.length) return null;
+  // Web Bluetooth değeri DataView'dır: ofset ve uzunluğu koruyarak bayta çevir
+  const b = bytes instanceof Uint8Array ? bytes : (typeof DataView !== 'undefined' && bytes instanceof DataView) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : new Uint8Array(bytes);
+  if (b.length < 2) return null; if ((b[0] & 1) && b.length < 3) return null;
   return (b[0] & 1) ? (b[1] | (b[2] << 8)) : b[1];
 }
 
@@ -624,8 +630,9 @@ function parseHR(bytes) {
 function migrateLog(list) {
   let changed = 0;
   for (const r of list) for (const [k, ad] of [['agri', 'Ağrı'], ['rpe', 'Efor'], ['borg', 'Borg']]) {
-    if (r[k] === '' || r[k] == null) continue; const n = Number(r[k]);
-    if (!(n >= 0 && n <= 10)) { r.not = ((r.not ? r.not + ' | ' : '') + ad + ' alanına yazılan "' + r[k] + '" geçersizdi (0–10), buraya taşındı').trim(); r[k] = ''; changed++; }
+    if (r[k] === '' || r[k] == null) continue; const n = Number(String(r[k]).trim().replace(',', '.'));
+    if (n >= 0 && n <= 10) { if (typeof r[k] === 'string' && r[k].includes(',')) { r[k] = String(n); changed++; } continue; }  // "7,5" geçerli: noktalıya çevrilir
+    r.not = ((r.not ? r.not + ' | ' : '') + ad + ' alanına yazılan "' + r[k] + '" geçersizdi (0–10), buraya taşındı').trim(); r[k] = ''; changed++;
   }
   return changed;
 }
@@ -634,9 +641,10 @@ function migrateLog(list) {
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
   // örnek video paketi: dosya adı hareket anahtarıyla başlar ("hamcurl - Ayakta diz bukme.mp4")
-  const km = n.match(/^\s*([a-z0-9]+)\s*[-_ ]/); if (km && typeof EXERCISES !== 'undefined' && EXERCISES[km[1]]) return km[1];
+  const km = n.match(/^\s*([a-z0-9]+)\s*[-_ ]/); if (km && typeof EXERCISES !== 'undefined' && Object.prototype.hasOwnProperty.call(EXERCISES, km[1])) return km[1];
   if (/tek bacak/.test(n)) return null;
-  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['elliptical', /eliptik|elliptical/], ['bicycle', /bicycle|bisiklet/]];
+  // özgül kurallar genel olanlardan önce: 'leg press' omuz press'ine, 'hip extension' kalça açmaya, 'hamstring curl' germeye düşmesin
+  const rules = [['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['hamcurl', /hamstring curl|leg ?curl|diz bukme/], ['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['elliptical', /eliptik|elliptical/], ['bicycle', /bicycle|bisiklet/]];
   for (const [k, re] of rules) if (re.test(n)) return k;
   return null;
 }
@@ -645,7 +653,8 @@ if (typeof module !== 'undefined') module.exports = { parseTrDate, parseHkDate, 
 
 </script>
 <script type="module">
-import { FilesetResolver, PoseLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+// Poz kütüphanesi gerektiğinde yüklenir: bağlantı yoksa da uygulama açılır (kamerasız hareketler, elle kayıt, yedek, CSV çalışır)
+const MP_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14"; let MP = null;
 const $ = (i) => document.getElementById(i);
 const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const v = $('v'), cv = $('c'), ctx = cv.getContext('2d');
@@ -667,12 +676,14 @@ function savePrefs() { try { localStorage.setItem('egz_prefs', JSON.stringify(pr
   for (const [gk, gl] of GR) { const og = document.createElement('optgroup'); og.label = gl;
     for (const [k, e] of Object.entries(EXERCISES)) { const grp = e.grp || (KDZ0.includes(k) ? 'kdz' : DEN0.includes(k) ? 'den' : 'ust'); if (grp === gk) og.appendChild(new Option(e.ad, k)); }
     $('ex').appendChild(og); } }
-let personC = null, formErrN = 0, pipOn = false, cardioMin = 0, setStartMs = 0, setEndMs = 0;
+let pipRaf = 0, personC = null, formErrN = 0, pipOn = false, cardioMin = 0, setStartMs = 0, setEndMs = 0;
 function pipShow(on) {
   on = on && prefs.pip !== false; $('pip').hidden = !on; pipOn = on; const hasV = !!$('pipV').getAttribute('src');
   $('pipV').hidden = !hasV; $('pipC').hidden = hasV;
   if (on && hasV) $('pipV').play().catch(() => {}); else { try { $('pipV').pause(); } catch (e) {} }
-  if (on && !hasV) { const step = () => { if (!pipOn) return; drawDemo($('pipC'), $('ex').value, performance.now() / 1000); requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  // tek çizim döngüsü: tekrar açılınca eskisi iptal edilir (döngüler birikmesin)
+  cancelAnimationFrame(pipRaf); pipRaf = 0;
+  if (on && !hasV) { const step = () => { if (!pipOn) { pipRaf = 0; return; } drawDemo($('pipC'), $('ex').value, performance.now() / 1000); pipRaf = requestAnimationFrame(step); }; pipRaf = requestAnimationFrame(step); }
 }
 let vm = new ViewMeter(9), viewStat = { yan: 0, 'ön': 0 }, goWarnAt = 0;
 let holdT = null, guidedStop = false, guidedResult = null;
@@ -690,7 +701,7 @@ function focusStage() { $('demoBox').open = false; $('frame').scrollIntoView({ b
 function phase(txt) { $('phase').hidden = !txt; $('phase').textContent = txt || ''; }
 
 // ---------- Ses: konuşma (cihazda) ----------
-let trVoice = null, lastSay = {};
+let trVoice = null, lastSay = {}, sayingUntil = 0;
 // En anlaşılır Türkçe ses: gelişmiş/premium > cihazda yerel > diğer Türkçe. Türkçe ses yoksa İngilizce ses Türkçeyi bozuk okur; uyarı gösterilir.
 function voiceScore(x) { return (/^tr/i.test(x.lang) ? 100 : 0) + (/enhanced|premium|gelişmiş|neural|natural/i.test(x.name) ? 20 : 0) + (/yelda/i.test(x.name) ? 5 : 0) + (x.localService ? 3 : 0) + (x.default ? 1 : 0); }
 function pickVoice() { try { const vs = speechSynthesis.getVoices().filter(x => /^tr/i.test(x.lang)).sort((a, b) => voiceScore(b) - voiceScore(a)); trVoice = vs[0] || null;
@@ -698,10 +709,12 @@ function pickVoice() { try { const vs = speechSynthesis.getVoices().filter(x => 
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 function say(text, { key = text, gap = 0, urgent = false } = {}) {
   if (!$('optVoice').checked || !('speechSynthesis' in window)) return;
-  const now = performance.now() / 1000; if (gap && lastSay[key] && now - lastSay[key] < gap) return; lastSay[key] = now;
+  const now = performance.now() / 1000; if (gap && lastSay[key] && now - lastSay[key] < gap) return;
   try {
     // eski uyarılar birikmesin: konuşma sürerken acil olmayan yönlendirme düşürülür, sayılar ve komutlar öne alınır
+    // düşürülen uyarı damgalanmaz: bir sonraki fırsatta yeniden söylenebilir
     if (urgent) speechSynthesis.cancel(); else if (speechSynthesis.speaking || speechSynthesis.pending) { if (key === 'adv' || String(key).startsWith('cue')) return; }
+    lastSay[key] = now; sayingUntil = Date.now() + 400 + String(text).length * 90;
     const u = new SpeechSynthesisUtterance(text); u.lang = 'tr-TR'; if (trVoice) u.voice = trVoice; u.rate = Number($('optRate').value) || 0.92; u.pitch = 1; u.volume = 1;
     speechSynthesis.speak(u); const sb = document.getElementById('said'); if (sb) { sb.textContent = '🔊 ' + text; sb.hidden = false; clearTimeout(sb._t); sb._t = setTimeout(() => { sb.hidden = true; }, 3500); }
   } catch (e) {}
@@ -714,7 +727,8 @@ function cmdWanted() { return $('optCmd').checked && SR && (mode === 'hazirlik' 
 function cmdSync() {
   if (cmdWanted() && !recOn) {
     try { rec = new SR(); rec.lang = 'tr-TR'; rec.continuous = true; rec.interimResults = true;
-      rec.onresult = (ev) => { for (let i = ev.resultIndex; i < ev.results.length; i++) { const it = voiceIntent(ev.results[i][0].transcript); if (it) onIntent(it); } };
+      rec.onresult = (ev) => { if (Date.now() < sayingUntil || ('speechSynthesis' in window && speechSynthesis.speaking)) return; // uygulamanın kendi sesi komut sayılmaz
+        for (let i = ev.resultIndex; i < ev.results.length; i++) { const it = voiceIntent(ev.results[i][0].transcript); if (it) onIntent(it); } };
       rec.onend = () => { recOn = false; if (cmdWanted()) setTimeout(cmdSync, 300); };
       rec.onerror = (e) => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) { $('optCmd').checked = false; prefs.optCmd = false; savePrefs(); $('status').innerHTML = '<small>Sesli komut bu cihazda kullanılamadı (' + esc(e.error) + '); kapatıldı. Başla düğmesi ya da 3 sn sabit durma ile başlar. iPhone\'da Siri/dikte açık olmalı.</small>'; if (mode === 'hazirlik' && readyAsked) { readyAsked = false; } } };
       rec.start(); recOn = true; } catch (e) { recOn = false; }
@@ -730,7 +744,7 @@ function onIntent(it) { const now = performance.now(); if (now - lastIntent < 15
 const dbP = new Promise((ok, no) => { try { const r = indexedDB.open('egz-ornek', 2);
   r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('v')) db.createObjectStore('v'); if (!db.objectStoreNames.contains('rec')) db.createObjectStore('rec'); };
   r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
-async function idb(mode_, fn, store = 'v') { const db = await dbP; return new Promise((ok, no) => { const tx = db.transaction(store, mode_); const q = fn(tx.objectStore(store)); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); }); }
+async function idb(mode_, fn, store = 'v') { const db = await dbP; return new Promise((ok, no) => { const tx = db.transaction(store, mode_); const q = fn(tx.objectStore(store)); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error || new Error('depolama işlemi iptal edildi (yer dolu olabilir)')); }); }
 let demoUrl = null;
 async function showDemo() {
   const k = $('ex').value, e = EXERCISES[k];
@@ -820,12 +834,14 @@ async function runGuided() {
 }
 $('guide').onclick = runGuided;
 $('pipX').onclick = () => { prefs.pip = false; $('optPip').checked = false; savePrefs(); pipShow(false); };
-$('voiceTest').onclick = () => { pickVoice(); say('Merhaba Emre. Yan dön. Omzun telefona baksın. Bir, iki, üç.', { urgent: true }); };
+$('voiceTest').onclick = () => { pickVoice(); say('Merhaba. Yan dön. Omzun telefona baksın. Bir, iki, üç.', { urgent: true }); };
 
 // ---------- Model ----------
 async function ensureModel() {
   if (landmarker) return;
   $('status').innerHTML = '<small>Pose modeli yükleniyor (ilk açılışta internet gerekir)...</small>';
+  try { MP = MP || await import(MP_URL); } catch (e) { $('status').innerHTML = '<small>Poz modeli indirilemedi: internet bağlantısını kontrol et. Kamerasız hareketler ve kayıtlar çalışmaya devam eder.</small>'; throw new Error('Poz modeli indirilemedi (bağlantı yok)'); }
+  const { FilesetResolver, PoseLandmarker } = MP;
   const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
   const opt = (d) => ({ baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate: d }, runningMode: "VIDEO", numPoses: 2 });
   try { landmarker = await PoseLandmarker.createFromOptions(fs, opt("GPU")); }
@@ -834,7 +850,7 @@ async function ensureModel() {
 }
 
 // ---------- Kamera ve akış ----------
-function stop() { running = false; stopRec(); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } clearTimeout(autoTimer); $('go').hidden = true; phase(''); mode = mode === 'file' ? 'file' : 'idle'; cmdSync(); handControl(null); }
+function stop() { runId++; running = false; stopRec(); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } clearTimeout(autoTimer); $('go').hidden = true; phase(''); mode = mode === 'file' ? 'file' : 'idle'; cmdSync(); handControl(null); }
 $('cam').onclick = async () => {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('status').innerHTML = '<small>Bu tarayıcı kameraya izin vermiyor. Uygulamayı https adresinden (slayerdie.github.io/ev-egzersiz) Chrome ile aç.</small>'; return; }
   try { say('Kamera açılıyor.', { urgent: true }); await ensureModel(); stop(); v.removeAttribute('src'); v.srcObject = null;
@@ -846,7 +862,7 @@ function startPrep() {
   cv.width = v.videoWidth; cv.height = v.videoHeight; vm.reset(); personC = null; mode = 'hazirlik'; gate = new ReadyGate(2); lastAdvice = ''; readyAsked = false;
   counter.reset(); lock = new SideLock(); setReps = []; $('n').textContent = 0; $('go').hidden = false; phase('Hazırlık: pozisyon al');
   $('cue').textContent = 'Pozisyon al. Gereken eklemler yeşil olunca başlayabiliriz.';
-  { const e0 = EXERCISES[$('ex').value]; say(e0.view === 'yan' ? 'Telefona yan dur. Tüm vücudun görünsün.' : e0.view === 'ön' ? 'Telefona önden dur. Tüm vücudun görünsün.' : 'Pozisyon al.', { urgent: true }); } pipShow(true); running = true; lastT = -1; cmdSync(); requestAnimationFrame(loop);
+  { const e0 = EXERCISES[$('ex').value]; say(e0.view === 'yan' ? 'Telefona yan dur. Tüm vücudun görünsün.' : e0.view === 'ön' ? 'Telefona önden dur. Tüm vücudun görünsün.' : 'Pozisyon al.', { urgent: true }); } pipShow(true); running = true; lastT = -1; cmdSync(); requestAnimationFrame(() => loop(++loopGen));
 }
 function onReady() {
   if (readyAsked) return; readyAsked = true; phase('Pozisyon tamam'); stat('POZİSYON TAMAM · "başla" de');
@@ -855,9 +871,11 @@ function onReady() {
   else { say('Pozisyon tamam. Başlamak için Başla düğmesine bas ya da üç saniye sabit kal.'); $('cue').textContent = 'Pozisyon tamam. Başla düğmesine bas; 3 sn sabit kalırsan kendim başlarım.';
     clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (mode === 'hazirlik') beginSet(); }, 3000); }
 }
+let runId = 0;
 async function beginSet() {
   if (mode !== 'hazirlik') return; clearTimeout(autoTimer); $('go').hidden = true;
-  mode = 'countdown'; say('Üç. İki. Bir. Başla.', { urgent: true }); await countdown(3);
+  mode = 'countdown'; const my = ++runId; say('Üç. İki. Bir. Başla.', { urgent: true }); await countdown(3);
+  if (my !== runId || mode !== 'countdown' || !running) { $('count').hidden = true; return; }  // geri sayımda Vazgeç/kapat: set başlamaz
   viewStat = { yan: 0, 'ön': 0 }; formErrN = 0; cardioMin = 0; setStartMs = Date.now(); setEndMs = 0; counter.reset(); if (holdT) { holdT.reset(); holdT.said = 0; } lock = new SideLock(); setReps = []; series = []; $('n').textContent = 0; hrSamples = []; mode = 'set'; phase('Set sürüyor'); setT0 = performance.now() / 1000; $('sFin').textContent = '■ Seti bitir'; stat('SAYIYOR · 0:00');
   $('cue').textContent = 'Başla. Bitince "dur" de ya da Seti bitir.'; lastFrameAt = performance.now(); setTimeout(() => { if (mode === 'set') { startRec(); if (v.paused) v.play().catch(() => {}); } }, 600); cmdSync();
 }
@@ -884,8 +902,9 @@ function setupZoom() {
 }
 async function applyZoom(z) { try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ zoom: z }] }); $('wide').textContent = 'Zoom: ' + z.toFixed(1) + 'x'; } catch (e) {} }
 $('wide').onclick = () => { if (!zoomCap || !stream) return; const cur = stream.getVideoTracks()[0].getSettings().zoom || zoomCap.min; applyZoom(cur > zoomCap.min + 0.05 ? zoomCap.min : Math.min(zoomCap.max, 1)); };
-async function countdown(n) { const el = $('count'); el.hidden = false; for (let i = n; i > 0; i--) { el.textContent = i; await new Promise(r => setTimeout(r, 1000)); } el.hidden = true; }
-$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; $('flip').textContent = 'Kamera: ' + (facing === 'user' ? 'ön' : 'arka'); if (stream) $('cam').click(); };
+async function countdown(n) { const el = $('count'), my = runId; el.hidden = false; for (let i = n; i > 0; i--) { if (my !== runId) break; el.textContent = i; await new Promise(r => setTimeout(r, 1000)); } el.hidden = true; }
+$('flip').onclick = () => { if (mode === 'set' || mode === 'countdown') { $('cue').textContent = 'Set sürerken kamera çevrilmez; önce seti bitir.'; say('Önce seti bitir.', { key: 'flip', gap: 5 }); return; }
+  facing = facing === 'user' ? 'environment' : 'user'; $('flip').textContent = 'Kamera: ' + (facing === 'user' ? 'ön' : 'arka'); if (stream) $('cam').click(); };
 
 // ---------- Video dosyası analizi ----------
 $('pick').onclick = () => $('file').click();
@@ -910,7 +929,9 @@ async function analyzeFile() {
 // ---------- Kare işleme ----------
 const LINES = [[11,13],[13,15],[12,14],[14,16],[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 let lastFrameAt = 0, loopErr = 0;
-function loop() {
+let loopGen = 0;
+function loop(gen = loopGen) {
+  if (gen !== loopGen) return;  // bekçi yeni zincir kurduysa eski zincir sonlanır
   if (!running) return;
   const tNow = v.currentTime;
   if (v.readyState >= 2 && tNow !== lastT) {
@@ -918,13 +939,13 @@ function loop() {
     try { processFrame(performance.now() / 1000, performance.now()); }
     catch (err) { loopErr++; $('ovc').textContent = $('cue').textContent = 'Hata (' + loopErr + '): ' + (err && err.message || err); console.error(err); if (/rec|Media|captureStream/i.test(String(err && err.stack))) { try { mr && mr.stop(); } catch (e) {} mr = null; } }
   }
-  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(loop); else requestAnimationFrame(loop);
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => loop(gen)); else requestAnimationFrame(() => loop(gen));
 }
 // Bekçi: iPhone ses/kayıt başlarken kamera görüntüsünü duraklatabilir; görüntü 1,5 sn durursa yeniden oynat ve döngüyü yeniden kur
 setInterval(() => {
   if (!running || !v.srcObject) return;
   if (v.paused) v.play().catch(() => {});
-  if (performance.now() - lastFrameAt > 1500) { lastFrameAt = performance.now(); v.play().catch(() => {}); requestAnimationFrame(loop); window.__kicks = (window.__kicks || 0) + 1; }
+  if (performance.now() - lastFrameAt > 1500) { lastFrameAt = performance.now(); v.play().catch(() => {}); const g = ++loopGen; requestAnimationFrame(() => loop(g)); window.__kicks = (window.__kicks || 0) + 1; }
 }, 700);
 v.addEventListener('pause', () => { if (running && v.srcObject) setTimeout(() => v.play().catch(() => {}), 50); });
 // ---------- Görünüm: iskelet, gövde, açı rozeti ----------
@@ -1017,13 +1038,14 @@ function showSummary() {
   $('sumMsg').textContent = ''; $('sum').classList.add('on'); $('sum').scrollTop = 0;
   requestAnimationFrame(() => { drawLine($('sumChart'), series, setReps); drawBars($('sumBars'), setReps); });
 }
-function attachSumVideo() { if (recBlob) { $('sumVid').src = URL.createObjectURL(recBlob); $('sumVid').hidden = false; $('sumNoVid').hidden = true; $('sumVid').play().catch(() => {}); } else { $('sumVid').hidden = true; $('sumNoVid').hidden = !$('sum').classList.contains('on'); } }
+function attachSumVideo() { if (recBlob) { if (sumUrl) URL.revokeObjectURL(sumUrl); sumUrl = URL.createObjectURL(recBlob); $('sumVid').src = sumUrl; $('sumVid').hidden = false; $('sumNoVid').hidden = true; $('sumVid').play().catch(() => {}); } else { $('sumVid').hidden = true; $('sumNoVid').hidden = !$('sum').classList.contains('on'); } }
 async function sumSave() {
   for (const [a, b] of [['sRpe', 'rpe'], ['sBorg', 'borg'], ['sPain', 'pain'], ['sHrA', 'hrAvgIn'], ['sHrM', 'hrMaxIn'], ['sNote', 'note']]) $(b).value = $(a).value;
   const ok = await saveEntry(); if (!ok) { $('sumMsg').textContent = $('saveMsg').textContent; say('Değerlerde hata var, düzelt.'); } return ok;
 }
-function closeSum() { $('sum').classList.remove('on'); try { $('sumVid').pause(); } catch (e) {} }
-$('sumNext').onclick = async () => { if (!(await sumSave())) return; closeSum(); if (Number($('pain').value) >= 4) { endSession(); return; } say('Kaydedildi. Sonraki set için pozisyon al.'); startPrep(); };
+let sumUrl = null;
+function closeSum() { $('sum').classList.remove('on'); try { $('sumVid').pause(); } catch (e) {} if (sumUrl) { $('sumVid').removeAttribute('src'); URL.revokeObjectURL(sumUrl); sumUrl = null; } }
+$('sumNext').onclick = async () => { if (!(await sumSave())) return; closeSum(); if (Number($('pain').value) >= 4) { endSession(); $('saveMsg').textContent = 'Ağrı 4 ve üstü yazıldı: seans durduruldu. Bir sonraki seti yapma, hekimine/fizyoterapistine haber ver.'; return; } say('Kaydedildi. Sonraki set için pozisyon al.'); startPrep(); };
 $('sumDone').onclick = async () => { if (!(await sumSave())) return; closeSum(); endSession(); say('Kaydedildi. Antrenman bitti.'); };
 $('sumDrop').onclick = () => { recBlob = null; setReps = []; series = []; closeSum(); endSession(); };
 function endSession() { pipShow(false); stop(); document.body.classList.remove('session'); $('aircur').style.display = 'none'; window.scrollTo(0, 0); }
@@ -1127,8 +1149,8 @@ $('hrBtn').onclick = async () => {
   try {
     hrDev = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
     const gatt = await hrDev.gatt.connect(); const svc = await gatt.getPrimaryService('heart_rate'); const ch = await svc.getCharacteristic('heart_rate_measurement');
-    await ch.startNotifications(); ch.addEventListener('characteristicvaluechanged', (ev) => onHR(parseHR(new Uint8Array(ev.target.value.buffer))));
-    hrDev.addEventListener('gattserverdisconnected', () => { hrNow = null; $('hr').hidden = true; $('hrBtn').textContent = '❤ Saat / nabız bağla'; say('Nabız bağlantısı koptu.'); });
+    await ch.startNotifications(); ch.addEventListener('characteristicvaluechanged', (ev) => onHR(parseHR(ev.target.value)));
+    hrDev.addEventListener('gattserverdisconnected', () => { hrNow = null; $('hr').hidden = true; $('hrWarn').hidden = true; $('hrBtn').textContent = '❤ Saat / nabız bağla'; say('Nabız bağlantısı koptu.'); });
     $('hrBtn').textContent = '❤ Bağlı: ' + (hrDev.name || 'cihaz'); say('Nabız bağlandı.');
   } catch (e) { $('status').innerHTML = '<small>Nabız bağlanamadı: ' + esc(e.message) + '. Saatin "nabız yayını / heart rate broadcast" özelliği açık olmalı.</small>'; }
 };
@@ -1136,13 +1158,20 @@ function onHR(bpm) {
   if (!bpm) return; hrNow = bpm; $('hr').hidden = false; $('hr').textContent = '❤ ' + bpm;
   if (mode === 'set') hrSamples.push([+(performance.now() / 1000 - setT0).toFixed(1), bpm]);
   const lim = Number($('hrMax').value);
-  if (lim && bpm > lim) { $('cue').textContent = 'Nabız ' + bpm + ': sınırın (' + lim + ') üstünde. Dur ve dinlen.'; say('Nabız sınırın üstünde. Dur ve dinlen.', { key: 'hr', gap: 20, urgent: true }); }
+  const over = !!(lim && bpm > lim); $('hrWarn').hidden = !over;  // kalıcı uyarı: sayım metni üzerine yazamaz, nabız sınırın altına inince kalkar
+  if (over) { $('hrWarn').textContent = '❤ Nabız ' + bpm + ' — sınırın (' + lim + ') üstünde. Dur ve dinlen.'; if (navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch (e) {} say('Nabız sınırın üstünde. Dur ve dinlen.', { key: 'hr', gap: 20, urgent: true }); }
 }
 
 // ---------- Kayıtlar ----------
 const KEY = 'egzersiz_log_v1';
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
-try { const L0 = load(); const n0 = migrateLog(L0); if (n0) { localStorage.setItem(KEY, JSON.stringify(L0)); setTimeout(() => { $('saveMsg').textContent = n0 + ' eski kayıtta 0–10 dışı değer düzeltildi (nota taşındı).'; }, 0); } } catch (e) {}
+// Okuma bozuksa ham veri ayrı anahtara yedeklenir; yeni kayıt eskisinin üzerine boş listeyle yazılmaz
+let logBroken = false;
+const load = () => { let raw = null; try { raw = localStorage.getItem(KEY); const v = JSON.parse(raw || '[]'); if (!Array.isArray(v)) throw new Error('liste değil'); return v; }
+  catch (e) { logBroken = true; try { if (raw && !localStorage.getItem(KEY + '_bozuk')) localStorage.setItem(KEY + '_bozuk', raw); } catch (e2) {}
+    setTimeout(() => { $('saveMsg').textContent = 'Kayıt listesi okunamadı; ham hali "' + KEY + '_bozuk" anahtarına yedeklendi. Yeni kayıt bunu silmez.'; }, 0); return []; } };
+function saveLog(L) { try { localStorage.setItem(KEY, JSON.stringify(L)); return true; }
+  catch (e) { $('saveMsg').textContent = 'Kaydedilemedi: telefonda yer dolu olabilir. JSON yedeği indirip eski set videolarını sil.'; return false; } }
+try { const L0 = load(); const n0 = migrateLog(L0); if (n0 && !logBroken) { try { localStorage.setItem(KEY + '_g17', localStorage.getItem(KEY)); } catch (e) {} saveLog(L0); setTimeout(() => { $('saveMsg').textContent = n0 + ' eski kayıt değeri düzeltildi (virgüllü sayılar noktaya çevrildi, 0–10 dışı değerler nota taşındı).'; }, 0); } } catch (e) {}
 function render() { const L = load();
   $('log').innerHTML = '<tr><th>Tarih</th><th>Hareket</th><th>Tekrar</th><th>Nabız</th><th>RPE</th><th>Borg</th><th>Ağrı</th><th>Video</th></tr>' +
     L.map((r, i) => [r, i]).reverse().slice(0, 30).map(([r, i]) => '<tr>' + [r.tarih, r.hareket, r.tekrar, r.nabiz_ort ? r.nabiz_ort + '/' + r.nabiz_max : '', r.rpe, r.borg, r.agri].map(x => '<td>' + esc(x) + '</td>').join('') +
@@ -1165,7 +1194,7 @@ async function saveEntry() {
   if (holdT && holdT.res) Object.assign(entry, { tur: 'süre', tutma_sn: holdT.res.total, en_uzun_sn: holdT.res.best, kesinti: holdT.res.breaks, tutmalar: holdT.res.segs });
   if (e.kind === 'guided') { if (!guidedResult) { $('saveMsg').textContent = 'Önce "Sesli başlat" ile hareketi yap.'; return false; } Object.assign(entry, { tur: 'sesli rehber' }, guidedResult); entry.tekrar = guidedResult.tamamlanan_adim; }
   if (recBlob) { const id = 'rec-' + Date.now(); try { await idb('readwrite', (st) => st.put({ blob: recBlob, mime: recMime }, id), 'rec'); entry.video_id = id; } catch (er) { $('saveMsg').textContent = 'Video saklanamadı (yer yetersiz olabilir); set bilgisi kaydedildi.'; } }
-  L.push(entry); localStorage.setItem(KEY, JSON.stringify(L)); render(); recBlob = null; $('hrAvgIn').value = ''; $('hrMaxIn').value = ''; hrSamples = []; setReps = []; counter.reset(); $('n').textContent = 0;
+  L.push(entry); if (!saveLog(L)) { if (entry.video_id) try { await idb('readwrite', (st) => st.delete(entry.video_id), 'rec'); } catch (e) {} return false; } render(); recBlob = null; $('hrAvgIn').value = ''; $('hrMaxIn').value = ''; hrSamples = []; setReps = []; counter.reset(); $('n').textContent = 0;
   if (!$('saveMsg').textContent.startsWith('Video saklanamadı')) $('saveMsg').textContent = 'Kaydedildi' + (entry.video_id ? ' (video ile).' : '.');
   if (Number($('pain').value) >= 4) { $('cue').textContent = 'Ağrı yüksek yazıldı: bir sonraki seti yapma, hekime/fizyoterapiste haber ver.'; say('Ağrı yüksek. Bir sonraki seti yapma, hekimine haber ver.'); }
   series = []; lastSummary = null; guidedResult = null; if (holdT) holdT.res = null; return true;
@@ -1181,15 +1210,17 @@ async function openPlay(i) {
   // tarayıcı kaydı (webm) süre bilgisi taşımaz: sona atlayıp süreyi öğret, sonra başa dön
   pv.onloadedmetadata = () => { if (pv.duration === Infinity) { pv.ontimeupdate = () => { pv.ontimeupdate = null; pv.currentTime = 0; }; pv.currentTime = 1e7; } };
   $('playT').textContent = r.tarih + ' · ' + r.hareket + ' · ' + r.tekrar + ' tekrar';
-  $('marks').innerHTML = (r.tekrarlar || []).map(x => '<button class="' + (x.hizli || !x.hedef ? 'w' : '') + '" data-s="' + x.sn + '">' + x.n + ' · ' + x.sn + ' sn' + (x.hizli ? ' · hızlı' : '') + (!x.hedef ? ' · sığ' : '') + (x.form ? ' · form' : '') + '</button>').join('');
-  $('marks').querySelectorAll('button').forEach(b => b.onclick = () => { $('pv').currentTime = Math.max(0, Number(b.dataset.s) - 3); $('pv').play().catch(() => {}); });
+  // yedekten gelen veri HTML olarak yorumlanmaz: düğmeler DOM ile kurulur, sayılar doğrulanır
+  $('marks').replaceChildren(...(Array.isArray(r.tekrarlar) ? r.tekrarlar : []).map(x => { const sn = Number(x && x.sn) || 0, b = document.createElement('button');
+    b.className = x.hizli || !x.hedef ? 'w' : ''; b.textContent = (Number(x.n) || 0) + ' · ' + sn + ' sn' + (x.hizli ? ' · hızlı' : '') + (!x.hedef ? ' · sığ' : '') + (x.form ? ' · form' : '');
+    b.onclick = () => { $('pv').currentTime = Math.max(0, sn - 3); $('pv').play().catch(() => {}); }; return b; }));
   $('play').showModal ? $('play').showModal() : $('play').setAttribute('open', '');
 }
 $('pClose').onclick = () => { $('pv').pause(); $('play').close ? $('play').close() : $('play').removeAttribute('open'); };
 $('pDl').onclick = async () => { const r = load()[playIdx]; const rec_ = await idb('readonly', (st) => st.get(r.video_id), 'rec'); const a = document.createElement('a'); a.href = URL.createObjectURL(rec_.blob); a.download = 'set-' + r.video_id + (rec_.mime.includes('mp4') ? '.mp4' : '.webm'); a.click(); };
 $('pDel').onclick = async () => { const L = load(), r = L[playIdx]; if (!r || !confirm('Bu setin videosu silinsin mi? (Set bilgisi kalır)')) return;
-  await idb('readwrite', (st) => st.delete(r.video_id), 'rec'); r.video_id = ''; localStorage.setItem(KEY, JSON.stringify(L)); $('pClose').click(); render(); };
-function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
+  await idb('readwrite', (st) => st.delete(r.video_id), 'rec'); r.video_id = ''; saveLog(L); $('pClose').click(); render(); };
+function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
 $('json').onclick = () => dl('egzersiz-kayit.json', JSON.stringify(load(), null, 1), 'application/json');
 $('hk').onclick = () => $('hkFile').click();
 // Apple Sağlık: export.xml (Sağlık → profil → Tüm Sağlık Verilerini Dışa Aktar; zip Dosyalar'da açılır) ya da Kestirme'nin nabiz.csv'si.
@@ -1203,18 +1234,21 @@ $('hkFile').onchange = async (ev) => { const f = ev.target.files[0]; ev.target.v
         if (read % (8 << 20) < value.length) $('saveMsg').textContent = 'Sağlık verisi okunuyor… ' + Math.round(read / 1048576) + ' MB'; }
       samples.push(...keep(hrFromXml(buf))); }
     else samples = keep(hrFromCsv(await f.text()));
-    const n = matchHR(L, samples); localStorage.setItem(KEY, JSON.stringify(L)); render();
+    const n = matchHR(L, samples); if (!saveLog(L)) return; render();
     $('saveMsg').textContent = n ? n + ' sete Apple Sağlık nabzı eklendi (' + samples.length + ' örnek). Eski setlerde zaman yaklaşık; yeni setlerde başlangıç-bitiş tam.' : 'Setlerin zamanında nabız örneği bulunamadı (' + samples.length + ' örnek). Antrenman sırasında saatte antrenman başlatılırsa sık örnek kaydedilir.';
   } catch (er) { $('saveMsg').textContent = 'Sağlık dosyası okunamadı: ' + er.message; } };
 $('imp').onclick = () => $('impFile').click();
 $('impFile').onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   try { const inc = JSON.parse(await f.text()); if (!Array.isArray(inc)) throw new Error('liste değil');
     const L = load(), have = new Set(L.map(r => r.tarih + '|' + r.hareket)); let add = 0;
-    migrateLog(inc); for (const r of inc) { if (!r || !r.tarih || !r.hareket || have.has(r.tarih + '|' + r.hareket)) continue; have.add(r.tarih + '|' + r.hareket); L.push(r); add++; }
-    localStorage.setItem(KEY, JSON.stringify(L)); render(); $('saveMsg').textContent = 'Yedekten ' + add + ' set eklendi (' + (inc.length - add) + ' zaten vardı ya da geçersiz). Videolar yedekte taşınmaz.';
+    migrateLog(inc); for (const r of inc) { if (!r || typeof r !== 'object' || typeof r.tarih !== 'string' || typeof r.hareket !== 'string' || have.has(r.tarih + '|' + r.hareket)) continue; have.add(r.tarih + '|' + r.hareket); L.push(r); add++; }
+    if (!saveLog(L)) return; render(); $('saveMsg').textContent = 'Yedekten ' + add + ' set eklendi (' + (inc.length - add) + ' zaten vardı ya da geçersiz). Videolar yedekte taşınmaz.';
   } catch (er) { $('saveMsg').textContent = 'Yedek okunamadı: ' + er.message; } };
-$('csv').onclick = () => { const L = load(); if (!L.length) return; const k = Object.keys(L[L.length - 1]).filter(x => x !== 'tekrarlar');
-  dl('egzersiz-kayit.csv', '﻿' + [k.join(';')].concat(L.map(r => k.map(x => String(r[x] ?? '').replace(/;/g, ',')).join(';'))).join('\n'), 'text/csv'); };
+// CSV: bütün kayıt türlerinin sütunları; hücreler tırnaklı; = + - @ ile başlayan metin formül olarak çalışmaz
+const csvCell = (v) => { let s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+function toCsv(L) { const k = [...new Set(L.flatMap(r => Object.keys(r || {})))].filter(x => !['tekrarlar', 'aci_seri', 'tutmalar'].includes(x));
+  return '\ufeff' + [k.map(csvCell).join(';')].concat(L.map(r => k.map(x => csvCell(r[x])).join(';'))).join('\r\n'); }
+$('csv').onclick = () => { const L = load(); if (!L.length) { $('saveMsg').textContent = 'İndirilecek kayıt yok.'; return; } dl('egzersiz-kayit.csv', toCsv(L), 'text/csv'); };
 $('clr').onclick = async () => { if (confirm('Tüm set kayıtları ve set videoları silinsin mi?')) { localStorage.removeItem(KEY); try { await idb('readwrite', (st) => st.clear(), 'rec'); } catch (e) {} render(); } };
 const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 if (IOS) { $('iosBar').hidden = STANDALONE; if (!navigator.bluetooth) { $('hrBtn').textContent = '❤ Nabız: Apple Watch (bilgi)'; $('hrBtn').onclick = () => { $('hrHelp').open = true; $('hrHelp').scrollIntoView({ block: 'center' }); }; } }

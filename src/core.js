@@ -68,7 +68,7 @@ const EXERCISES = {
     links: [], view: 'ön', held: (l) => Math.abs(l[27].y - l[28].y) > 0.035 && (l[27].visibility ?? 1) > 0.5 && (l[28].visibility ?? 1) > 0.5, cues: [] },
   breath: { ad: 'Diyafram nefesi (sesli)', kind: 'guided', plan: { type: 'breath', cycles: 6, inSec: 4, outSec: 6 }, steps: ['Sırtüstü yat ya da dik otur, bir el göğüste bir el karında', 'Burundan 4 sn nefes al, karın yükselsin', 'Ağızdan 6 sn yavaşça ver', 'Nefesi zorlama, baş dönmesi olursa dur'], links: [], cues: [] },
   stretch: { ad: 'Arka bacak germe (sesli)', kind: 'guided', plan: { type: 'stretch', sides: ['Sağ', 'Sol'], rounds: 2, holdSec: 20, restSec: 10 }, steps: ['Sırtüstü yat, bir bacağı bantla yukarı kaldır', 'Diz düz, hafif gerilme hissi yeterli; ağrı olmamalı', '20 sn tut, nefes rahat', 'Diğer bacakla tekrarla'], links: [], cues: [] },
-  // ---- Kalça · diz · ayak ek hareketleri (13.12.2026 araştırma raporu: Otago, ROS, TFTF; Emre'nin referans videoları V1/V2) ----
+  // ---- Kalça · diz · ayak ek hareketleri (13.12.2026 araştırma raporu: Otago, ROS, TFTF; kullanıcının referans videoları V1/V2) ----
   hipabd: { ad: 'Ayakta yana bacak açma (tezgâh destekli)', grp: 'kdz', vertex: null, need: ['hip','knee','ank'], both: true, steps: ['Tezgâhın yanında dur, bir elinle tutun; bant ayak bileklerinin hemen üstünde', 'Dizin düz, ayak ucu önde, bacağı yana aç (2–3 sn)', 'Gövdeyi yana eğme, kalça kalkmasın', 'Yavaşça indir (4–5 sn); nefes tutma, diğer bacakla da yap'],
     links: [], view: 'ön', dir: 'up', target: 20, minAmp: 10, minSec: 1.2, unit: '°',
     metric: (l, s, a) => Math.max(legAbd(l, 0, a), legAbd(l, 1, a)), cues: [['lean', 10, 'Gövdeni dik tut, yana eğilme']] },
@@ -101,12 +101,12 @@ const EXERCISES = {
   wallsit: { ad: 'Duvara yaslanma (sığ, süre)', grp: 'kdz', kind: 'hold', holdSec: 20, holdHint: 'Sırtını duvarda kaydırıp hafifçe in (diz 110–150°)', holdDone: 'Süre tamam. Duvardan iterek yavaşça kalk.', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Sırtın duvarda, ayaklar duvardan bir ayak boyu önde', 'Sırtını duvarda kaydırarak hafifçe in (dizler ~130–140°), derine inme', 'Nefes tutmadan, sesli sayarak tut', 'Duvardan iterek yavaşça kalk'],
     links: [], view: 'yan', metric: (l, s, a) => Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)),
     held: (l, a = 1) => { const k = Math.min(angle(l[23], l[25], l[27], a), angle(l[24], l[26], l[28], a)); return k >= 110 && k <= 150; }, cues: [] },
-  // ---- Eliptik bisiklet (Dynamic E-16, Emre 13.12): yandan diz açısı salınımı = devir; süre ve dakikada devir izlenir ----
+  // ---- Eliptik bisiklet (Dynamic E-16, 13.12): yandan diz açısı salınımı = devir; süre ve dakikada devir izlenir ----
   elliptical: { ad: 'Eliptik bisiklet (süre ve devir)', grp: 'kdz', cardio: true, goalMin: 10, vertex: 'knee', need: ['hip','knee','ank'], steps: ['Telefonu bisikletin yanına, 2–3 m uzağa koy; tüm vücudun görünsün', 'Önce kollara tutun, sonra pedallara çık; direnci en düşükte başla', 'Gövde dik, rahat tempo: konuşabileceğin kadar nefes (zorluk 11–13/20)', 'Bitirirken yavaşla, makine durunca kollara tutunarak in'],
     links: [], view: 'yan', dir: 'down', targetRel: 20, minAmp: 15, minSec: 0.6, minRep: 0.5,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a), cues: [['trunk', 35, 'Gövdeni dik tut, kollara yaslanma']] },
   shortfoot: { ad: 'Kısa ayak (ayak kemeri, sesli)', grp: 'den', kind: 'guided', plan: { type: 'timer', sides: ['Sağ', 'Sol'], rounds: 5, holdSec: 5, restSec: 4, say: 'ayak. Başparmak tabanını topuğa doğru çek, kemeri yükselt. Parmakları kıvırma.' }, steps: ['Otur, ayakların yerde', 'Parmakları kıvırmadan başparmak tabanını topuğa doğru çek; ayak kemeri yükselsin', '5 sn tut, bırak', 'Her ayakla 5 kez'], links: [], cues: [] },
-  // ---- @hbpilates referansları (13.12, Emre'nin gönderdiği videolar): Chair Sit + mini band, Knee Extension, Up/Down Bicycle ----
+  // ---- @hbpilates referansları (13.12, kullanıcının gönderdiği videolar): Chair Sit + mini band, Knee Extension, Up/Down Bicycle ----
   chairsit: { ad: 'Sandalyeye dokun-kalk (diz üstü bant)', grp: 'kdz', vertex: 'knee', need: ['hip','knee','ank'], steps: ['Bandı dizlerinin hemen üstüne geçir; sandalye arkası duvara dayalı olsun', 'Eller göğüs önünde birleşik, dizleri banda karşı hafifçe dışa it', 'Kalçanı geriye gönderip sandalyeye yalnız dokun (3 sn), oturup gevşeme', 'Topuklardan iterek kalk (2 sn); dizler içe kapanmasın, göğüs dik'],
     links: [], view: 'yan', dir: 'down', target: 110, minAmp: 30, minSec: 1.8,
     metric: (l, s, a) => angle(l[LM.hip[s]], l[LM.knee[s]], l[LM.ank[s]], a), cues: [['trunk', 60, 'Göğsünü dik tut, öne kapanma']],
@@ -370,7 +370,8 @@ function setWindow(e) { if (e.baslangic_ms && e.bitis_ms) return [e.baslangic_ms
 // Nabız örneklerini setlere eşleştir; elle girilmiş değer varsa ayrı alana yazar
 function matchHR(entries, samples) { let n = 0; const S = [...samples].sort((a, b) => a[0] - b[0]);
   for (const e of entries) { const w = setWindow(e); if (!w) continue; const v = S.filter(([t]) => t >= w[0] && t <= w[1] + 30000).map(x => x[1]); if (!v.length) continue;
-    const ort = Math.round(v.reduce((a, b) => a + b, 0) / v.length), mx = Math.round(Math.max(...v)), manual = e.nabiz_kaynak && !/Sağlık/.test(e.nabiz_kaynak) && (e.nabiz_ort || e.nabiz_max);
+    // elle girilmiş nabız korunur: kaynak boş eski kayıtlar da elle sayılır (yalnız 'Apple Sağlık' kaynaklı değer güncellenir)
+    const ort = Math.round(v.reduce((a, b) => a + b, 0) / v.length), mx = Math.round(Math.max(...v)), manual = (e.nabiz_ort || e.nabiz_max) && !/Sağlık/.test(e.nabiz_kaynak || '');
     if (manual) Object.assign(e, { saglik_nabiz_ort: ort, saglik_nabiz_max: mx }); else Object.assign(e, { nabiz_ort: ort, nabiz_max: mx, nabiz_kaynak: 'Apple Sağlık' });
     Object.assign(e, { saglik_ornek: v.length, saglik_eslesme: w[2] }); n++; } return n; }
 
@@ -421,13 +422,16 @@ class ReadyGate {
 function voiceIntent(text) {
   const n = String(text).toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u');
   if (/\b(dur|bitir|bitti|bitti̇|stop|yeter)\b/.test(n)) return 'stop';
+  // olumsuz ya da belirsiz cümle seti başlatmaz: "hazır değilim", "tamam değil", "evet ağrım var", "hayır", "bekle"
+  if (/\b(degil|degilim|hayir|yok|bekle|agri|agrim|agriyor)\b/.test(n)) return null;
   if (/\b(basla|baslat|baslayalim|evet|tamam|hazirim|hazir)\b/.test(n)) return 'start';
   return null;
 }
 // Bluetooth Heart Rate Measurement (0x2A37) baytlarından nabız
 function parseHR(bytes) {
-  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  if (!b.length) return null;
+  // Web Bluetooth değeri DataView'dır: ofset ve uzunluğu koruyarak bayta çevir
+  const b = bytes instanceof Uint8Array ? bytes : (typeof DataView !== 'undefined' && bytes instanceof DataView) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : new Uint8Array(bytes);
+  if (b.length < 2) return null; if ((b[0] & 1) && b.length < 3) return null;
   return (b[0] & 1) ? (b[1] | (b[2] << 8)) : b[1];
 }
 
@@ -435,8 +439,9 @@ function parseHR(bytes) {
 function migrateLog(list) {
   let changed = 0;
   for (const r of list) for (const [k, ad] of [['agri', 'Ağrı'], ['rpe', 'Efor'], ['borg', 'Borg']]) {
-    if (r[k] === '' || r[k] == null) continue; const n = Number(r[k]);
-    if (!(n >= 0 && n <= 10)) { r.not = ((r.not ? r.not + ' | ' : '') + ad + ' alanına yazılan "' + r[k] + '" geçersizdi (0–10), buraya taşındı').trim(); r[k] = ''; changed++; }
+    if (r[k] === '' || r[k] == null) continue; const n = Number(String(r[k]).trim().replace(',', '.'));
+    if (n >= 0 && n <= 10) { if (typeof r[k] === 'string' && r[k].includes(',')) { r[k] = String(n); changed++; } continue; }  // "7,5" geçerli: noktalıya çevrilir
+    r.not = ((r.not ? r.not + ' | ' : '') + ad + ' alanına yazılan "' + r[k] + '" geçersizdi (0–10), buraya taşındı').trim(); r[k] = ''; changed++;
   }
   return changed;
 }
@@ -445,9 +450,10 @@ function migrateLog(list) {
 function matchExercise(name) {
   const n = name.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
   // örnek video paketi: dosya adı hareket anahtarıyla başlar ("hamcurl - Ayakta diz bukme.mp4")
-  const km = n.match(/^\s*([a-z0-9]+)\s*[-_ ]/); if (km && typeof EXERCISES !== 'undefined' && EXERCISES[km[1]]) return km[1];
+  const km = n.match(/^\s*([a-z0-9]+)\s*[-_ ]/); if (km && typeof EXERCISES !== 'undefined' && Object.prototype.hasOwnProperty.call(EXERCISES, km[1])) return km[1];
   if (/tek bacak/.test(n)) return null;
-  const rules = [['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['elliptical', /eliptik|elliptical/], ['bicycle', /bicycle|bisiklet/]];
+  // özgül kurallar genel olanlardan önce: 'leg press' omuz press'ine, 'hip extension' kalça açmaya, 'hamstring curl' germeye düşmesin
+  const rules = [['legpress', /bacak itme|leg ?press/], ['leglower', /bacak indirme|hip extension/], ['hamcurl', /hamstring curl|leg ?curl|diz bukme/], ['squat', /squat|otur-?kalk/], ['hinge', /mentese|hinge|deadlift/], ['bridge', /kopru|bridge/], ['lateral', /yana kol|lateral/], ['press', /press/], ['row', /cekis|row/], ['calf', /topuk|calf/], ['hipext', /kalca ac|hip ?ext|geriye bacak/], ['pullapart', /pull.?apart|bant ac|gogus onu/], ['birddog', /kus|bird/], ['balance', /denge|balance/], ['breath', /nefes|breath/], ['stretch', /germe|stretch|hamstring/], ['wallsit', /duvar|wall/], ['tandem', /tandem/], ['chairsit', /chair sit|dokun-kalk/], ['supknee', /knee extension|diz acma/], ['elliptical', /eliptik|elliptical/], ['bicycle', /bicycle|bisiklet/]];
   for (const [k, re] of rules) if (re.test(n)) return k;
   return null;
 }
