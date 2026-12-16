@@ -53,6 +53,8 @@ body.session #pip video,body.session #pip canvas{width:100%!important;height:aut
 body.session #pip canvas{aspect-ratio:3/4}
 #pipX{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;font-size:16px;min-height:0}
 @media (orientation:landscape){ body.session #pip:not([hidden]){top:68px;right:calc(clamp(240px,34vw,400px) + 10px);width:min(17vw,150px)} body.session #pip video{max-height:calc(100vh - 90px)!important;object-fit:contain} }
+#ver{display:inline-block;margin:6px 0 8px;padding:3px 10px;border:1px solid #2b8cff66;border-radius:999px;font-size:13px;color:#9fc8ff;background:#0f1a26}
+body.session #ver{display:none}
 #demoBox summary{cursor:pointer;padding:2px 0 6px}#steps{margin:0 0 8px;padding-left:20px;line-height:1.45}
 #demo{width:100%;max-height:60vh;border-radius:10px;background:#000;margin:6px 0}
 #links a{color:#4cc9f0;display:block;margin:4px 0}
@@ -109,6 +111,7 @@ body.session #phase{display:none!important}
 .sbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;position:sticky;bottom:0;background:#0b1118;padding:8px 0}.sbtn button{flex:1;min-width:140px;min-height:52px}
 </style></head><body>
 <header><b>Tedavi değildir.</b> Hareket, yük ve sıklık kararı hekimindir. Ağrı, baş dönmesi, nefes darlığı, morarma ya da kanama olursa <b>dur</b>. Nefesini tutma. Görüntü telefondan çıkmaz.</header>
+<div id="ver">Sürüm yükleniyor…</div>
 <main>
 <div class="row">
  <select id="ex" aria-label="Hareket seç"></select>
@@ -146,7 +149,7 @@ body.session #phase{display:none!important}
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
 <div id="status" aria-live="polite"><small>Model henüz yüklenmedi.</small></div>
-<small id="diag"></small> <small style="opacity:.6">· Sürüm v18 (güvenli kayıt, kalıcı nabız uyarısı)</small>
+<small id="diag"></small>
 <h3>Geçmiş setler</h3>
 <details id="manual"><summary>Elle set ekle (kamera olmadan)</summary>
 <div class="f">
@@ -371,6 +374,10 @@ async function runGuided() {
   $('cue').textContent = (full ? 'Tamamlandı. ' : 'Durduruldu (' + done + '/' + steps.length + ' adım). ') + 'İstersen nefes darlığı ve not yazıp "Seti kaydet"e bas.';
   say(full ? 'Tamamlandı. Kaydetmeyi unutma.' : 'Durdurdum.', { urgent: true }); $('save').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+// Sürüm etiketi: koddaki sürüm + telefondaki etkin önbellek (eski sürüm açıksa farkı gösterir)
+const APP_VER = 'v18.1', APP_DATE = '16.12.2026';
+(async () => { let c = ''; try { c = (await caches.keys()).filter(k => k.startsWith('egz-')).sort().pop() || ''; } catch (e) {}
+  $('ver').textContent = 'Sürüm ' + APP_VER + ' · ' + APP_DATE + (c ? ' · önbellek ' + c : ''); })();
 $('guide').onclick = runGuided;
 $('pipX').onclick = () => { prefs.pip = false; $('optPip').checked = false; savePrefs(); pipShow(false); };
 $('voiceTest').onclick = () => { pickVoice(); say('Merhaba. Yan dön. Omzun telefona baksın. Bir, iki, üç.', { urgent: true }); };
