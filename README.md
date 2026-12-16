@@ -106,7 +106,7 @@ Gerçek kişiyle el kontrolünün hassasiyeti, gerçek telefonda sesli komut ve 
 ## Sürüm egz-v18 (16.12.2026)
 Kod denetimi (9 parça, bulgular tek tek kodda doğrulandı) sonrası hata ve güvenlik düzeltmeleri; sayım eşikleri ve hareket tanımları değişmedi.
 - **Bağlantısız açılış:** poz kütüphanesi gerektiğinde yüklenir. İnternet yoksa uygulama yine açılır (hareket listesi, kamerasız hareketler, elle kayıt, yedek, CSV); kamera açılınca anlaşılır uyarı. Önceden modül hiç çalışmıyordu (liste boş).
-- **Geri sayımda Vazgeç:** set artık başlamaz (önceden kamera kapansa da set moduna giriyordu). Set sürerken kamera çevirme engellendi (tekrarlar silinmiyordu ama sıfırlanıyordu).
+- **Geri sayımda Vazgeç:** set artık başlamaz (önceden kamera kapansa da set moduna giriyordu). Set sürerken kamera çevirme engellendi (önceden o ana kadar sayılan tekrarlar kaydedilmeden sıfırlanıyordu).
 - **Nabız sınırı:** kalıcı kırmızı uyarı bandı (ekran okuyucu için uyarı rolü, titreşim); sayım metni üzerine yazamaz, nabız sınırın altına inince kalkar. Bluetooth paketi ofsetli gelse de doğru okunur.
 - **Kayıt güvenliği:** kayıt listesi bozuksa ham hali `egzersiz_log_v1_bozuk` anahtarına yedeklenir ve yeni kayıt eskisini silmez; yer dolunca açık mesaj (video yetim kalmaz); eski kayıt düzeltmesinden önce `_g17` yedeği.
 - **Yedek yükleme:** içe aktarılan dosyadaki metin HTML olarak çalıştırılamaz (tekrar düğmeleri DOM ile kurulur).
