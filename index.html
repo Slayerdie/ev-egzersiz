@@ -55,6 +55,24 @@ body.session #pip canvas{aspect-ratio:3/4}
 @media (orientation:landscape){ body.session #pip:not([hidden]){top:68px;right:calc(clamp(240px,34vw,400px) + 10px);width:min(17vw,150px)} body.session #pip video{max-height:calc(100vh - 90px)!important;object-fit:contain} }
 #ver{display:inline-block;margin:6px 0 8px;padding:3px 10px;border:1px solid #2b8cff66;border-radius:999px;font-size:13px;color:#9fc8ff;background:#0f1a26}
 body.session #ver{display:none}
+/* ---- mobil düzen (v18.2) ---- */
+main{padding:12px max(12px,env(safe-area-inset-left)) 24px}
+header{padding:12px max(14px,env(safe-area-inset-left));font-size:14px}
+#ver{margin:10px 12px 2px}#ver.upd{color:#ffd166;border-color:#ffd16688}
+select#ex{width:100%;min-height:52px;font-size:18px;font-weight:600}
+#cam,#guide{flex:1 1 100%;min-height:56px;font-size:19px}
+button,select,input,summary{min-height:44px}
+#tools label,#settings label{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:#2b8cff}
+summary{display:flex;align-items:center;gap:6px;padding:6px 0}
+#demo{max-height:52vh;background:#000;object-fit:contain;border-radius:10px}
+@media (max-width:600px){.f{grid-template-columns:1fr 1fr!important}.f>*{min-width:0}}.f label{display:block;min-height:2.6em}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+summary::before{content:'▸';display:inline-block;width:1em;color:#9fc8ff;transition:transform .15s}details[open]>summary::before{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){summary::before{transition:none}}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}#log{min-width:560px}
+h3{margin:22px 0 8px}
+body:not(.live) .stage,body:not(.live) .hud,body:not(.live) #frame{display:none}
 #demoBox summary{cursor:pointer;padding:2px 0 6px}#steps{margin:0 0 8px;padding-left:20px;line-height:1.45}
 #demo{width:100%;max-height:60vh;border-radius:10px;background:#000;margin:6px 0}
 #links a{color:#4cc9f0;display:block;margin:4px 0}
@@ -148,7 +166,7 @@ body.session #phase{display:none!important}
 <div class="hud"><div><div class="big" id="n" aria-live="polite" aria-atomic="true">0</div><small>tekrar</small></div>
  <div style="flex:1;margin:0 14px"><div class="bar"><i id="pb"></i></div><div id="cue"></div></div>
  <div><button id="fin" class="d">Seti bitir</button></div></div>
-<div id="status" aria-live="polite"><small>Model henüz yüklenmedi.</small></div>
+<div id="status" aria-live="polite"></div>
 <small id="diag"></small>
 <h3>Geçmiş setler</h3>
 <details id="manual"><summary>Elle set ekle (kamera olmadan)</summary>
@@ -159,12 +177,12 @@ body.session #phase{display:none!important}
  <div><label>Ağrı (0-10)</label><input id="pain" type="number" min="0" max="10"></div>
  <div><label>Nabız ort. (saatten)</label><input id="hrAvgIn" type="number" min="30" max="230"></div>
  <div><label>Nabız maks. (saatten)</label><input id="hrMaxIn" type="number" min="30" max="230"></div>
- <div style="grid-column:span 3"><label>Not</label><input id="note"></div>
+ <div style="grid-column:1/-1"><label>Not</label><input id="note"></div>
 </div>
 <div class="row"><button id="save" class="p">Seti kaydet</button></div></details>
 <div class="row"><button id="csv">CSV indir</button><button id="json">JSON indir</button><button id="imp" type="button">Yedek yükle (JSON)</button><button id="hk" type="button">❤ Sağlık nabzını ekle</button><input id="hkFile" type="file" accept=".xml,.csv,.txt,.json,text/xml,text/csv,text/plain" hidden><input id="impFile" type="file" accept="application/json,.json" hidden><button id="clr" class="d">Kayıtları sil</button></div>
 <small id="saveMsg" role="status" aria-live="polite"></small>
-<table id="log"></table>
+<div class="tablewrap"><table id="log"></table></div>
 <small>Kayıtlar ve set videoları yalnız bu telefonun tarayıcısında durur (sunucuya gitmez). Uygulamanın verisini silersen ya da tarayıcı verisini temizlersen kaybolur; düzenli CSV/JSON indir.</small>
 <dialog id="play"><b id="playT"></b><video id="pv" controls playsinline></video><div id="marks"></div>
  <div class="row"><button id="pDl" type="button">Videoyu indir</button><button id="pDel" type="button" class="d">Videoyu sil</button><button id="pClose" type="button" class="p">Kapat</button></div></dialog>
@@ -700,7 +718,7 @@ function setEx() { const e = EXERCISES[$('ex').value], kind = e.kind || 'reps'; 
 $('ex').onchange = () => { setEx(); showDemo(); animKick(); }; setEx();
 new MutationObserver(() => { $('ovn').textContent = $('n').textContent; }).observe($('n'), { childList: true, characterData: true, subtree: true });
 new MutationObserver(() => { $('ovc').textContent = $('cue').textContent; }).observe($('cue'), { childList: true, characterData: true, subtree: true });
-function focusStage() { $('demoBox').open = false; $('frame').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function focusStage() { document.body.classList.add('live'); $('demoBox').open = false; $('frame').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function phase(txt) { $('phase').hidden = !txt; $('phase').textContent = txt || ''; }
 
 // ---------- Ses: konuşma (cihazda) ----------
@@ -836,9 +854,10 @@ async function runGuided() {
   say(full ? 'Tamamlandı. Kaydetmeyi unutma.' : 'Durdurdum.', { urgent: true }); $('save').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 // Sürüm etiketi: koddaki sürüm + telefondaki etkin önbellek (eski sürüm açıksa farkı gösterir)
-const APP_VER = 'v18.1', APP_DATE = '16.12.2026';
-(async () => { let c = ''; try { c = (await caches.keys()).filter(k => k.startsWith('egz-')).sort().pop() || ''; } catch (e) {}
-  $('ver').textContent = 'Sürüm ' + APP_VER + ' · ' + APP_DATE + (c ? ' · önbellek ' + c : ''); })();
+const APP_VER = 'v18.2', APP_DATE = '16.12.2026', APP_CACHE = 'egz-v18-2';
+async function showVer() { let c = []; try { c = (await caches.keys()).filter(k => k.startsWith('egz-')); } catch (e) {}
+  const ok = !c.length || c.includes(APP_CACHE); $('ver').textContent = 'Sürüm ' + APP_VER + ' · ' + APP_DATE + (ok ? (c.length ? ' · güncel' : '') : ' · güncelleniyor, uygulamayı kapatıp aç'); $('ver').classList.toggle('upd', !ok); }
+showVer(); setTimeout(showVer, 4000); if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', showVer);
 $('guide').onclick = runGuided;
 $('pipX').onclick = () => { prefs.pip = false; $('optPip').checked = false; savePrefs(); pipShow(false); };
 $('voiceTest').onclick = () => { pickVoice(); say('Merhaba. Yan dön. Omzun telefona baksın. Bir, iki, üç.', { urgent: true }); };
@@ -916,7 +935,7 @@ $('flip').onclick = () => { if (mode === 'set' || mode === 'countdown') { $('cue
 // ---------- Video dosyası analizi ----------
 $('pick').onclick = () => $('file').click();
 $('file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return;
-  try { await ensureModel(); stop(); mode = 'file'; v.srcObject = null; v.src = URL.createObjectURL(f); v.loop = false; v.muted = true;
+  try { await ensureModel(); stop(); document.body.classList.add('live'); mode = 'file'; v.srcObject = null; v.src = URL.createObjectURL(f); v.loop = false; v.muted = true;
     await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('video açılamadı')); });
     await analyzeFile(); }
   catch (er) { $('status').innerHTML = '<small>Hata: ' + esc(er.message) + '</small>'; } };
@@ -1055,7 +1074,7 @@ function closeSum() { $('sum').classList.remove('on'); try { $('sumVid').pause()
 $('sumNext').onclick = async () => { if (!(await sumSave())) return; closeSum(); if (Number($('pain').value) >= 4) { endSession(); $('saveMsg').textContent = 'Ağrı 4 ve üstü yazıldı: seans durduruldu. Bir sonraki seti yapma, hekimine/fizyoterapistine haber ver.'; return; } say('Kaydedildi. Sonraki set için pozisyon al.'); startPrep(); };
 $('sumDone').onclick = async () => { if (!(await sumSave())) return; closeSum(); endSession(); say('Kaydedildi. Antrenman bitti.'); };
 $('sumDrop').onclick = () => { recBlob = null; setReps = []; series = []; closeSum(); endSession(); };
-function endSession() { pipShow(false); stop(); document.body.classList.remove('session'); $('aircur').style.display = 'none'; window.scrollTo(0, 0); }
+function endSession() { pipShow(false); stop(); document.body.classList.remove('live'); document.body.classList.remove('session'); $('aircur').style.display = 'none'; window.scrollTo(0, 0); }
 $('sFin').onclick = () => { if (mode === 'set') finishSet(); else if (mode === 'hazirlik' || mode === 'countdown') endSession(); };
 $('sClose').onclick = () => { closeSum(); endSession(); };
 
